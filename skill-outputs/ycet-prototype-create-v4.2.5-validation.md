@@ -39,7 +39,7 @@ v4.2.4 的构建器本身在展示壳中硬编码了「静态原型 · N 个页�
 | 发布包 | `skill-outputs/ycet-prototype-create-v4.2.5.skill`，SHA-256 `828ed70c0da38994406e18f47f187210ffb31fe20a0b20f1ae44996f79aa2e90` |
 | 技能发现 | 安装到 `~/.agents/skills/ycet-prototype-create` 后，DSH 的 `skill` 工具成功加载 v4.2.5 正文，路由与文案契约生效；旧版安装副本备份在 `~/.agents/skill-backups/ycet-prototype-create-v4.2.4-20261202-143014` |
 
-验证样本保存在 `skill-outputs/ycet-prototype-create/test-artifacts/`（过程目录，未纳入发布包）；v4.2.5 已安装到 DSH 用户技能目录，frontmatter 修复与重新打包仅留在工作区、未提交 Git，旧版发布包与安装副本均保留。
+验证样本保存在 `skill-outputs/ycet-prototype-create/test-artifacts/`（过程目录，未纳入发布包）；v4.2.5 已安装到 DSH 用户技能目录，frontmatter 修复与重新打包已提交并连同标签 `v4.2.5` 推送至 GitHub（提交 `8b94b81`），旧版发布包与安装副本均保留。
 
 ## 可直接查看的样本
 
