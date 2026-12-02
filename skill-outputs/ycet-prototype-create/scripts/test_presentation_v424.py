@@ -53,6 +53,10 @@ class PresentationTests(unittest.TestCase):
             document=render(fixture(kind),self.root);self.assertEqual([],audit(document))
             if kind=='nonframe':self.assertNotIn('class="ycet-shell-heading"',document)
             else:self.assertIn('class="ycet-shell-heading"',document)
+            # v4.2.5 起展示壳不再输出演示／说明性文案，也不再渲染页面用途描述。
+            for copy in ('交互演示','静态原型','选择页面浏览原型','页面中的操作保留演示状态','浏览最近的生活片段'):
+                self.assertNotIn(copy,document)
+            self.assertNotIn('ycet-card-description',document)
     def test_source_model_unchanged(self):
         model=fixture();before=copy.deepcopy(model);render(model,self.root);self.assertEqual(model,before)
     def test_global_extensions_rejected(self):

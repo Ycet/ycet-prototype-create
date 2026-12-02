@@ -151,7 +151,8 @@ def render(model, root):
     nav=''.join(f'<button type="button" data-ycet-tool-target="{p["id"]}">{html.escape(p.get("label",p["id"]))}</button>' for p in pages)
     if presented and kind == 'demo': nav=navigation(model,pages)
     if kind in ('pages','direction'):
-        body='<main class="ycet-grid">'+''.join(f'<article class="ycet-card"><h2>{html.escape(p.get("label",p["id"]))}</h2>'+((f'<p class="ycet-card-description">{html.escape(p.get("description",""))}</p>') if presented and p.get('description') else '')+device(frag)+'</article>' for p,frag in zip(pages,fragments))+'</main>'
+        # 卡片只显示页面标题；页面用途说明会使正式原型变成说明页，v4.2.5 起不再渲染。
+        body='<main class="ycet-grid">'+''.join(f'<article class="ycet-card"><h2>{html.escape(p.get("label",p["id"]))}</h2>'+device(frag)+'</article>' for p,frag in zip(pages,fragments))+'</main>'
         if kind=='direction':
             if presented:
                 body=direction(model,theme,bundler,owner)+body
@@ -161,10 +162,10 @@ def render(model, root):
                 if problem: raise BuildError(problem)
                 if js: scripts.append('(function(root){'+js+'})(document.querySelector(".ycet-direction-summary"));')
             else: body=bundler.inline_html_text(model.get('directionHtml',''),owner)+body
-        elif presented: body=heading(model,kind,len(pages))+body
-    elif kind=='demo':body='<main class="ycet-layout"><nav class="ycet-nav" aria-label="页面导航" tabindex="0">'+nav+'</nav><div class="ycet-viewer"><div class="ycet-toolbar" role="group" aria-label="原型缩放"><button data-ycet-zoom="out" aria-label="缩小原型">−</button><output data-ycet-zoom-value aria-live="polite">100%</output><button data-ycet-zoom="in" aria-label="放大原型">＋</button><button data-ycet-zoom="fit">适应窗口</button></div><div class="ycet-stage" tabindex="0" aria-label="原型展示区"><div class="ycet-stage-inner"><div class="ycet-fit"><div class="ycet-fit-content">'+device(''.join(fragments))+'</div></div></div></div></div></main>'
+        elif presented: body=heading(model,kind)+body
+    elif kind=='demo':body='<main class="ycet-layout"><nav class="ycet-nav" aria-label="页面导航" tabindex="0">'+nav+'</nav><div class="ycet-viewer"><div class="ycet-toolbar" role="group" aria-label="页面缩放"><button data-ycet-zoom="out" aria-label="缩小">−</button><output data-ycet-zoom-value aria-live="polite">100%</output><button data-ycet-zoom="in" aria-label="放大">＋</button><button data-ycet-zoom="fit">适应窗口</button></div><div class="ycet-stage" tabindex="0" aria-label="页面展示区"><div class="ycet-stage-inner"><div class="ycet-fit"><div class="ycet-fit-content">'+device(''.join(fragments))+'</div></div></div></div></div></main>'
     else:body=''.join(fragments)+'<button class="ycet-menu" aria-label="打开页面导航" aria-expanded="false">☰</button><button class="ycet-overlay" hidden aria-label="关闭导航"></button><aside class="ycet-drawer ycet-nav" role="dialog" aria-modal="true" aria-label="页面导航" hidden inert><button data-ycet-close>关闭</button>'+nav+'</aside>'
-    meta={'schemaVersion':1,'skillVersion':'4.2.4','artifactVersion':model.get('artifactVersion',1),'type':kind,'productPort':model.get('productPort',''),'frame':frame,'initial':initial,'pages':[{'id':p['id'],'label':p.get('label',p['id']),'layout':p.get('layout','document')} for p in pages]}
+    meta={'schemaVersion':1,'skillVersion':'4.2.5','artifactVersion':model.get('artifactVersion',1),'type':kind,'productPort':model.get('productPort',''),'frame':frame,'initial':initial,'pages':[{'id':p['id'],'label':p.get('label',p['id']),'layout':p.get('layout','document')} for p in pages]}
     if theme: meta['shellTheme'] = theme
     if presented: meta['presentation'] = presentation
     variables='' if frame is None else f'--logical-w:{frame["logicalViewport"]["width"]}px;--logical-h:{frame["logicalViewport"]["height"]}px;--safe-top:{frame["safeArea"]["top"]}px;--safe-bottom:{frame["safeArea"]["bottom"]}px;--columns:{frame["defaultColumns"]}'

@@ -4,7 +4,7 @@
 
 递归展示 prototype/ 下所有 HTML，包含 outputs、设计方向和历史版本。没有 prototype 时仍启动空工作台。刷新恢复磁盘中存在的原型登记；移出只移出登记，不删除文件。
 
-收到请求 ID／请求包／执行指令后才读取 workbench-request.md 并修改，执行 request show/begin/complete。直接修改包内现有文件，不进入功能三、不询问类型或版本、不生成迭代文件，包含全页修改也是如此。只处理 readyFileIds，以摘要和唯一指纹定位，独立文件允许部分成功。
+收到请求 ID／请求包／执行指令后才读取 workbench-request.md 并修改，执行 request show/begin/complete。直接修改包内现有文件，不进入功能三、不询问类型或版本、不生成迭代文件，包含全页修改也是如此。只处理 readyFileIds，以摘要和唯一指纹定位，独立文件允许部分成功。改动范围内新增或调整的可见文字按 shared-ui-authenticity.md 写成真实产品文案；文案检查属于修改执行本身，不追加修改后验收。
 
 保留预览、批注、属性修改、图片替换、撤回草稿、缩放平移与关闭。没有跨文件同步能力。修改完成后不运行守卫、局部／全量回归或浏览器验收，按 prototype-validation.md 及时结束请求事务；新增图片归档并内联，临时 URL 不写回。无需 EditLog；请求状态和事务数据仍保存 .ycet-editor/。
 

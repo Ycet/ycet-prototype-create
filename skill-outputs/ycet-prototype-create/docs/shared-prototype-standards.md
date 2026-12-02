@@ -1,6 +1,6 @@
 # 单文件原型契约 v4
 
-生成或修改前读取 shared-change-policy.md，展示规则读取 prototype-types.md，任务结束规则读取 prototype-validation.md。设备规格唯一真源为 assets/frames/manifest.json（schemaVersion 2）。
+生成或修改前读取 shared-change-policy.md，展示规则读取 prototype-types.md，页面文案读取 shared-ui-authenticity.md，任务结束规则读取 prototype-validation.md。设备规格唯一真源为 assets/frames/manifest.json（schemaVersion 2）。
 
 ## 目录
 
@@ -58,6 +58,10 @@ CSS、JS、图片、srcset、SVG、图标、字体均内联；网络 URL 仅可�
 
 仅首次生成或用户明确要求此项验收时：复制单个 HTML 到含中文和空格的空目录，以 file:// 并断网逐页验证。修改完成即结束，不追加该步骤。机械检查不代表浏览器验收，更不能代表手机真机结果。
 
+## 页面文案（v4.2.5）
+
+产品页面内全部可见文字按 shared-ui-authenticity.md 写成真实 App 的最终产品文案。构建器不再为展示壳生成“静态原型 · N 个页面”“交互演示”“选择页面浏览原型”“页面中的操作保留演示状态”等说明，也不再渲染 pages[].description 页面说明；该字段仅为旧输入兼容而接受，传入后忽略。pages[].label 是页面标题，pages[].group 是导航分组名（未提供时不显示分组标题），presentation.summary 只放一句产品定位短句。设计方向展板自身的色板用途、字体样本与组件说明可以解释设计决策，但展板内 pages 的首页预览和组件片段仍必须是真实产品文案。首次生成或用户明确要求时可用 scripts/copy_audit.py 扫描产品页面可见文字，warning 逐条改写或确认属于真实业务提示。
+
 ## 工作台边界
 
 只有功能五启动工作台。编辑器宿主 iframe 是预览工具，不属于原型交付物；响应注入不得写进源 HTML。工作台图片先上传为草稿，执行请求时归档并内联。完成回复记录实际修改，不写 EditLog。
@@ -65,7 +69,7 @@ CSS、JS、图片、srcset、SVG、图标、字体均内联；网络 URL 仅可�
 
 ## 无框架构建与修改用途
 
-C 使用 type=nonframe，必须指定有效 productPort；frameId 可省略，残留值会提示并忽略。支持 ios/iphone/android/mobile-h5/h5/wechat-mini-program、ipad/tablet、web/desktop/desktop-app/windows/macos 等 Manifest routing 端口。未知端口先澄清。元数据 frame=null，skillVersion=4.2.4，schemaVersion 仍为 1。
+C 使用 type=nonframe，必须指定有效 productPort；frameId 可省略，残留值会提示并忽略。支持 ios/iphone/android/mobile-h5/h5/wechat-mini-program、ipad/tablet、web/desktop/desktop-app/windows/macos 等 Manifest routing 端口。未知端口先澄清。元数据 frame=null，skillVersion=4.2.5，schemaVersion 仍为 1。
 
 页面可选 layout=document（默认，自然长页面）或 app（占满视口，内部滚动）。app 的直接子节点 data-ycet-scroll 自动占据剩余高度，固定头尾为其兄弟节点；嵌套布局自行提供 min-width/min-height:0 和滚动区域。page CSS 不得把根重新固定为设备尺寸。图片按比例适宽；热区坐标跟随同一图片容器。
 
@@ -78,7 +82,7 @@ C 使用 type=nonframe，必须指定有效 productPort；frameId 可省略，�
 旧 type=mobile 输入作为兼容别名转为 nonframe 并提示，需明确有效端口；旧 HTML 元数据仍可由守卫读取。历史 mobile 文件不改名、不占用 nonframe 编号。旧源码的局部修改直接编辑，不从旧 JSON 重建覆盖。
 
 
-## 展示壳与产品风格（v4.2.4）
+## 展示壳与产品风格（v4.2.5）
 
 生成外围展示壳时读取 presentation-design.md，复用内置展板和导航结构，不必重新编写通用布局。
 

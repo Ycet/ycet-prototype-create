@@ -5,13 +5,13 @@
 
 Turn product ideas into standalone HTML prototypes, then preview and edit them in a local workbench.
 
-[![Version](https://img.shields.io/badge/version-v4.2.4-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
+[![Version](https://img.shields.io/badge/version-v4.2.5-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
 [![Agent Skill](https://img.shields.io/badge/type-Agent%20Skill-0f766e)](skill-outputs/ycet-prototype-create/SKILL.md)
 [![License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
 ![ycet-prototype-create cover](assets/images/prototype-cover.png)
 
-The Skill covers requirement refinement, UI direction, static, framed interactive, and frameless prototypes, existing-prototype adaptation, and a local workbench. The UI direction board and prototype shell follow the confirmed product style instead of applying one fixed visual theme.
+The Skill covers requirement refinement, UI direction, static, framed interactive, and frameless prototypes, existing-prototype adaptation, and a local workbench. The UI direction board and prototype shell follow the confirmed product style instead of applying one fixed visual theme. Every prototype page ships as the final product UI of a real commercial app, with no prototype notes, interaction instructions, or design annotations.
 
 ## Contents
 
@@ -124,7 +124,7 @@ The Skill asks before editing when a request contains a breaking change, adds or
 1. edit the current prototype file; or
 2. create a versioned iteration such as prototype-demo-v2.html or prototype-pages-v3.html.
 
-Changes submitted through the prototype workbench always update the current file and do not create an iteration copy. The Skill does not automatically maintain EditLog.md or synchronize content between prototype types.
+Changes submitted through the prototype workbench always update the current file and do not create an iteration copy. The Skill does not automatically maintain EditLog.md or synchronize content between prototype types. Site-wide removal of explanatory copy or a global rewrite of visible text counts as a full-page edit and requires confirming the version strategy first.
 
 ## Repository layout
 
@@ -135,7 +135,7 @@ skill-outputs/
 │   ├── VERSION
 │   ├── docs/
 │   └── scripts/
-└── ycet-prototype-create-v4.2.4.skill # Packaged release artifact
+└── ycet-prototype-create-v4.2.5.skill # Packaged release artifact
 ~~~
 
 During a user task, the project-level prototype/ directory stores requirements, assets, and every prototype output.
@@ -147,6 +147,7 @@ For Skill development and releases only, run these commands in skill-outputs/yce
 ~~~bash
 python scripts/test_prototype_v4.py
 python scripts/test_prototype_workbench.py
+python scripts/test_ui_copy_v425.py
 python scripts/validate_skill.py
 ~~~
 
@@ -161,7 +162,7 @@ node scripts/test_workbench_v4.cjs <empty-test-directory>
 Generate a release audit report before publishing:
 
 ~~~bash
-python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v4.2.4.skill
+python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v4.2.5.skill
 ~~~
 
 ## Documentation
@@ -171,6 +172,7 @@ python scripts/release_audit.py --output <output-directory>/ycet-prototype-creat
 - [Feature 3: Prototype production](skill-outputs/ycet-prototype-create/docs/function-3-prototype-production.md)
 - [Feature 4: Existing prototype reconstruction and editing](skill-outputs/ycet-prototype-create/docs/function-4-existing-prototype-edit.md)
 - [Feature 5: Prototype workbench](skill-outputs/ycet-prototype-create/docs/function-5-workbench.md)
+- [UI copy authenticity](skill-outputs/ycet-prototype-create/docs/shared-ui-authenticity.md)
 - [Validation notes](skill-outputs/ycet-prototype-create/docs/verification.md)
 
 ## License
@@ -179,6 +181,6 @@ This project is licensed under the [MIT License](LICENSE).
 
 ## Finishing prototype edits
 
-C supports mobile and desktop products using the actual browser viewport, with normal scrolling for long content. After saving requested prototype edits, finish the task without automatic static checks, browser acceptance or regression tests. Run tests only when explicitly requested. Workbench transaction completion remains required. Initial generation and Skill development retain their own validation requirements.
+C supports mobile and desktop products using the actual browser viewport, with normal scrolling for long content. After saving requested prototype edits, finish the task without automatic static checks, browser acceptance or regression tests. Run tests only when explicitly requested. Workbench transaction completion remains required. Initial generation and Skill development retain their own validation requirements. Reviewing page copy for authenticity is part of production, not an extra acceptance step after edits.
 
-See the [validation boundaries](skill-outputs/ycet-prototype-create/docs/prototype-validation.md) and the [v4.2.4 validation record](skill-outputs/ycet-prototype-create-v4.2.4-validation.md). The [v4.1.0 plan](docs/spec/v4.1.0/优化执行方案.md) remains available as an archive.
+See the [validation boundaries](skill-outputs/ycet-prototype-create/docs/prototype-validation.md) and the [v4.2.5 validation record](skill-outputs/ycet-prototype-create-v4.2.5-validation.md). The [v4.1.0 plan](docs/spec/v4.1.0/优化执行方案.md) remains available as an archive.

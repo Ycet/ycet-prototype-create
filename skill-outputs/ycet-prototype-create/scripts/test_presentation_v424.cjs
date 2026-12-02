@@ -17,9 +17,12 @@ try{
    }
    await page.setViewportSize({width:1440,height:1000});
   }
-  if(kind==='pages'){assert.equal(await page.locator('.ycet-card-description').count(),3);assert.equal(await page.locator('.ycet-page:visible').count(),3);}
+  const shellCopy=await page.locator('body').innerText();
+  // v4.2.5 起展示壳不得出现原型演示或交互教学文案。
+  assert(!/交互演示|静态原型 ·|选择页面浏览原型|页面中的操作保留演示状态/.test(shellCopy));
+  if(kind==='pages'){assert.equal(await page.locator('.ycet-card-description').count(),0);assert.equal(await page.locator('.ycet-page:visible').count(),3);}
   if(kind==='demo'){
-   assert.equal(await page.locator('.ycet-nav-group').count(),2);const width=(await page.locator('.ycet-nav').boundingBox()).width;
+   assert.equal(await page.locator('.ycet-nav-group').count(),2);assert.equal(await page.locator('.ycet-nav-hint').count(),0);const width=(await page.locator('.ycet-nav').boundingBox()).width;
    await page.locator('[data-ycet-tool-target=settings]').click();await page.locator('[data-ycet-page-id=settings]').waitFor({state:'visible'});await page.goBack();await product.waitFor({state:'visible'});
    await page.locator('[data-ycet-zoom=in]').click();assert.equal((await page.locator('.ycet-nav').boundingBox()).width,width);
    for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
