@@ -34,6 +34,17 @@ def main():
     entry=(ROOT/'SKILL.md').read_text()
     if 'shared-ui-authenticity.md' not in entry:errors.append('入口缺少文案真实性规范引用')
     if 'copy_audit.py' not in entry:errors.append('入口缺少文案审查脚本引用')
+    # frontmatter 必须是标准 --- 分隔，转义或缺失会让 DSH 等宿主跳过该技能
+    entry_lines=entry.splitlines()
+    if not entry_lines or entry_lines[0].strip()!='---':errors.append('SKILL.md frontmatter 起始行必须为 ---')
+    else:
+        try:
+            end=entry_lines.index('---',1)
+        except ValueError:
+            end=0;errors.append('SKILL.md frontmatter 缺少结束行 ---')
+        fm='\n'.join(entry_lines[1:end])
+        if not re.search(r'^name:\s*ycet-prototype-create\s*$',fm,re.M):errors.append('SKILL.md frontmatter name 无效')
+        if not re.search(r'^description:\s*\S+',fm,re.M):errors.append('SKILL.md frontmatter description 为空')
     for name in ['scripts/build_prototype.py','scripts/presentation.py','assets/presentation.css']:
         text=(ROOT/name).read_text()
         for copy in ['交互演示','静态原型 ·','选择页面浏览原型','页面中的操作保留演示状态','ycet-nav-hint','ycet-card-description']:

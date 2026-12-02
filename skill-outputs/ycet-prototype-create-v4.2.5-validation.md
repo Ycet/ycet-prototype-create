@@ -14,7 +14,8 @@ v4.2.4 的构建器本身在展示壳中硬编码了「静态原型 · N 个页�
 - 新增 `scripts/copy_audit.py`：只读扫描 `section[data-ycet-page-id]` 产品页面节点内的可见文字、placeholder 与按钮 value，跳过展示壳与脚本样式；按交互说明、功能解释、原型注释、占位内容、开发者提示五类输出 warning，另列「请注意」等仅需人工确认的可疑词；有命中返回 1，无产品页面节点返回 `[SKIP]` 并提示人工审查。
 - 新增 `scripts/test_ui_copy_v425.py`（10 项）：干净文案、五类命中、展示壳忽略、placeholder／value 扫描、展板说明板外忽略、可疑词只提示、CLI 退出码、构建产物无禁用文案与样式、`description` 兼容但不渲染。
 - 版本同步：`VERSION`、`SKILL.md`、`build_prototype.py` 元数据、`validate_skill.py`、`shared-prototype-standards.md`、`evals.json` 均为 4.2.5；两份 README 更新版本徽章、目录树、发布命令、文档索引与验证记录链接。
-- `validate_skill.py` 新增回归守卫：入口必须引用新规范与审查脚本；`build_prototype.py`、`presentation.py`、`presentation.css` 不得残留演示文案或对应样式。
+- `validate_skill.py` 新增回归守卫：入口必须引用新规范与审查脚本；`build_prototype.py`、`presentation.py`、`presentation.css` 不得残留演示文案或对应样式；`SKILL.md` frontmatter 必须是标准 `---` 分隔且 name／description 有效。
+- 修复仓库 `SKILL.md` frontmatter 分隔符被转义为 `\---` 的历史问题（自 260925 提交起存在）。DSH 等宿主会因此跳过整个技能，表现为「unknown or no longer available」；修复后重新打包，`validate_skill.py` 通过。
 - `evals/evals.json` 增至 44 条，新增真实文案＋真实交互、局部清理说明文字、用户明确要求演示元素三类场景；旧场景版本号同步为 4.2.5。
 
 ## 轻量化边界
@@ -34,10 +35,11 @@ v4.2.4 的构建器本身在展示壳中硬编码了「静态原型 · N 个页�
 | Chrome：无框架 | 16 项检查通过；Edge、Firefox、WebKit 不可用，未验证其他引擎 |
 | Chrome：工作台与检查器 | 工作台扫描／同文件多页／草稿／撤回／请求指纹／源文件保护、检查器与 v4.2.2 工作台回归通过 |
 | 生成结果抽查 | 静态页与 Demo 截图确认无页面数标签、无演示标签、无导航提示语、无页面说明 |
-| 发布 | `validate_skill.py`、`git diff --check`、ZIP 完整性及源码一致性通过；59 个文件，199,203 字节 |
-| 发布包 | `skill-outputs/ycet-prototype-create-v4.2.5.skill`，SHA-256 `0e56bb2e23e3f040fc3aa2fe70ca6f2a410cfd5f28d38eba424e4fa3fe9357e8` |
+| 发布 | `validate_skill.py`、`git diff --check`、ZIP 完整性及源码一致性通过；59 个文件，199,492 字节 |
+| 发布包 | `skill-outputs/ycet-prototype-create-v4.2.5.skill`，SHA-256 `828ed70c0da38994406e18f47f187210ffb31fe20a0b20f1ae44996f79aa2e90` |
+| 技能发现 | 安装到 `~/.agents/skills/ycet-prototype-create` 后，DSH 的 `skill` 工具成功加载 v4.2.5 正文，路由与文案契约生效；旧版安装副本备份在 `~/.agents/skill-backups/ycet-prototype-create-v4.2.4-20261202-143014` |
 
-验证样本保存在 `skill-outputs/ycet-prototype-create/test-artifacts/`（过程目录，未纳入发布包）；本次未安装到全局 Skill 目录、未提交 Git，旧版发布包保留。
+验证样本保存在 `skill-outputs/ycet-prototype-create/test-artifacts/`（过程目录，未纳入发布包）；v4.2.5 已安装到 DSH 用户技能目录，frontmatter 修复与重新打包仅留在工作区、未提交 Git，旧版发布包与安装副本均保留。
 
 ## 可直接查看的样本
 
