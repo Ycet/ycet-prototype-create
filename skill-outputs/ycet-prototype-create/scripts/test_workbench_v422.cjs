@@ -6,7 +6,7 @@ const {spawn}=require('node:child_process');
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'ycet-inspector-'));
  const output=path.resolve(process.argv[2]||root);fs.mkdirSync(output,{recursive:true});
  const dir=path.join(root,'prototype/outputs');fs.mkdirSync(dir,{recursive:true});
- const source=path.join(dir,'prototype-demo.html');
+ const source=path.join(dir,'prototype-demo_v1.html');
  const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>body{padding:36px;font-family:system-ui;background:#f6f8fc}h2{width:240px;height:40px;font-size:24px;border-radius:4px;background:white}p{color:#667085}</style><h2 id="sample">项目概览</h2><p>查看项目进展，管理团队工作。</p></html>';
  fs.writeFileSync(source,html);
  const port=await new Promise(resolve=>{const server=net.createServer();server.listen(0,'127.0.0.1',()=>{const value=server.address().port;server.close(()=>resolve(value));});});
@@ -18,7 +18,7 @@ const {spawn}=require('node:child_process');
   browser=await chromium.launch({channel:'chrome',headless:true});
   const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:2});page.on('pageerror',error=>errors.push(error.message));
   const hasStyle=async(property,value)=>page.waitForFunction(([property,value])=>getComputedStyle(document.querySelector('#preview-frame').contentDocument.querySelector('#sample'))[property]===value,[property,value]);
-  await page.goto(url+'/?token='+token);await page.locator('.file-row').filter({hasText:'prototype-demo.html'}).click();
+  await page.goto(url+'/?token='+token);await page.locator('.file-row').filter({hasText:'prototype-demo_v1.html'}).click();
   const preview=page.frameLocator('#preview-frame');await preview.locator('#sample').waitFor();await page.locator('#select-mode').click();await preview.locator('#sample').click();
   await page.waitForFunction(()=>document.querySelector('#selected-name').textContent==='h2#sample');
 

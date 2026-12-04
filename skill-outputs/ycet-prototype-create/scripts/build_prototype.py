@@ -19,17 +19,49 @@ def normalize_model(model):
     if model.get('type') not in NAMES: raise BuildError('未知原型类型')
     return model
 
+def artifact_version(name):
+    """解析文件名中的版本号；v4.2.6 用 _vN，旧命名 -vN 与无后缀基名均兼容，基名视为 v1。"""
+    match=re.search(r'(?:_v|-v)([1-9]\d*)\.html$',name)
+    return int(match[1]) if match else 1
+
+def family_files(directory, stem):
+    """返回 outputs 根目录中该文件族的现有版本 [(版本号, 路径)]，不递归读取 backup。"""
+    if not directory.is_dir():return []
+    found=[]
+    for path in directory.glob('*.html'):
+        name=path.name
+        match=re.fullmatch(re.escape(stem)+r'_v([1-9]\d*)\.html',name)
+        if match:
+            found.append((int(match[1]),path));continue
+        # 旧命名继续识别，便于存量项目迭代升级时正确计算版本并归档。
+        match=re.fullmatch(re.escape(stem)+r'(?:-v([2-9]\d*|1\d+))?\.html',name)
+        if match:found.append((int(match[1]) if match[1] else 1,path))
+    return found
+
 def output_path(root, kind, mode, target=None):
     directory = root/'outputs'; stem=NAMES[kind]
-    matches=[(int(m[1] or 1),p) for p in directory.glob('*.html') if (m:=re.fullmatch(re.escape(stem)+r'(?:-v([2-9]\d*|1\d+))?\.html',p.name))]
+    matches=family_files(directory,stem)
     if mode=='overwrite':
         if not target: raise BuildError('覆盖必须指定现有 --target')
         p=(directory/target).resolve()
         if p.parent!=directory.resolve() or not p.is_file() or not any(p==q.resolve() for _,q in matches): raise BuildError('目标必须是 outputs 中对应类型的现有文件')
         return p
-    if mode=='create' and matches: raise BuildError('该类型已存在；明确选择修改或迭代策略')
+    if mode=='create':
+        if matches: raise BuildError('该类型已存在；明确选择修改或迭代策略')
+        return directory/(stem+'_v1.html')
     n=max((v for v,_ in matches),default=0)+1
-    return directory/(stem+('' if n==1 else f'-v{n}')+'.html')
+    return directory/(stem+f'_v{n}.html')
+
+def archive_versions(directory, stem, paths):
+    """版本升级后把旧文件移入 outputs/backup/<stem>/，outputs 根目录只保留最高版本。"""
+    backup=directory/'backup'/stem
+    backup.mkdir(parents=True,exist_ok=True)
+    moved=[]
+    for path in paths:
+        destination=backup/path.name
+        os.replace(path,destination)
+        moved.append(destination)
+    return moved
 
 STYLE='''
 *{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;font-family:system-ui,sans-serif;background:#f3f4f6;color:#171719}html,body,[data-ycet-scroll]{scrollbar-width:none}::-webkit-scrollbar{width:0;height:0;display:none}button{cursor:pointer;font:inherit}button:focus-visible,a:focus-visible{outline:2px solid #2563eb} [hidden]{display:none!important}
@@ -165,7 +197,7 @@ def render(model, root):
         elif presented: body=heading(model,kind)+body
     elif kind=='demo':body='<main class="ycet-layout"><nav class="ycet-nav" aria-label="页面导航" tabindex="0">'+nav+'</nav><div class="ycet-viewer"><div class="ycet-toolbar" role="group" aria-label="页面缩放"><button data-ycet-zoom="out" aria-label="缩小">−</button><output data-ycet-zoom-value aria-live="polite">100%</output><button data-ycet-zoom="in" aria-label="放大">＋</button><button data-ycet-zoom="fit">适应窗口</button></div><div class="ycet-stage" tabindex="0" aria-label="页面展示区"><div class="ycet-stage-inner"><div class="ycet-fit"><div class="ycet-fit-content">'+device(''.join(fragments))+'</div></div></div></div></div></main>'
     else:body=''.join(fragments)+'<button class="ycet-menu" aria-label="打开页面导航" aria-expanded="false">☰</button><button class="ycet-overlay" hidden aria-label="关闭导航"></button><aside class="ycet-drawer ycet-nav" role="dialog" aria-modal="true" aria-label="页面导航" hidden inert><button data-ycet-close>关闭</button>'+nav+'</aside>'
-    meta={'schemaVersion':1,'skillVersion':'4.2.5','artifactVersion':model.get('artifactVersion',1),'type':kind,'productPort':model.get('productPort',''),'frame':frame,'initial':initial,'pages':[{'id':p['id'],'label':p.get('label',p['id']),'layout':p.get('layout','document')} for p in pages]}
+    meta={'schemaVersion':1,'skillVersion':'4.2.6','artifactVersion':model.get('artifactVersion',1),'type':kind,'productPort':model.get('productPort',''),'frame':frame,'initial':initial,'pages':[{'id':p['id'],'label':p.get('label',p['id']),'layout':p.get('layout','document')} for p in pages]}
     if theme: meta['shellTheme'] = theme
     if presented: meta['presentation'] = presentation
     variables='' if frame is None else f'--logical-w:{frame["logicalViewport"]["width"]}px;--logical-h:{frame["logicalViewport"]["height"]}px;--safe-top:{frame["safeArea"]["top"]}px;--safe-bottom:{frame["safeArea"]["bottom"]}px;--columns:{frame["defaultColumns"]}'
@@ -190,10 +222,13 @@ def build(model, root, mode='create', target=None, expected_sha=None, *, purpose
     if mode in ('iterate','overwrite') and purpose=='initial': raise BuildError('迭代／覆盖属于修改任务')
     root=root.resolve(); (root/'outputs').mkdir(parents=True,exist_ok=True)
     output=output_path(root,model['type'],mode,target)
+    # 版本升级时先记住旧文件；写入成功后再归档，避免写入失败丢掉现有版本。
+    previous=[]
+    if mode=='iterate':
+        previous=[path for _,path in family_files(root/'outputs',NAMES[model['type']]) if path.resolve()!=output.resolve()]
     before=hashlib.sha256(output.read_bytes()).hexdigest() if output.exists() else None
     if mode=='overwrite' and (not expected_sha or expected_sha!=before):raise BuildError('覆盖必须提供匹配的 --expected-sha')
-    version=re.search(r'-v(\d+)\.html$',output.name)
-    model={**model,'artifactVersion':int(version[1]) if version else 1}
+    model={**model,'artifactVersion':artifact_version(output.name)}
     document=render(model,root)
     # 修改不隐式验收；显式 --validate 才执行。首次构建保留默认守卫。
     if purpose=='initial' or validate:
@@ -209,6 +244,12 @@ def build(model, root, mode='create', target=None, expected_sha=None, *, purpose
         else:
             # 硬链接独占创建，避免覆盖同时出现的版本文件。
             os.link(temporary,output)
+        if mode=='iterate' and previous:
+            try:
+                archive_versions(root/'outputs',NAMES[model['type']],previous)
+            except OSError as exc:
+                # 新版本已经落盘，不回滚；归档失败时保留旧文件并明确提示。
+                warnings.warn('新版本已写入，但旧版本归档失败：'+str(exc),UserWarning)
         return output
     finally:
         if temporary:temporary.unlink(missing_ok=True)

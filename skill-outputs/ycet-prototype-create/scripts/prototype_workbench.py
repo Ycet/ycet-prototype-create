@@ -68,6 +68,15 @@ def is_within(path: Path, root: Path) -> bool:
         return False
 
 
+def is_output_backup(path: Path, prototype_root: Path) -> bool:
+    """outputs/backup/ 中是版本备份，不登记为现行原型。"""
+    try:
+        parts = path.resolve().relative_to(prototype_root.resolve()).parts
+    except ValueError:
+        return False
+    return len(parts) >= 3 and parts[0] == "outputs" and parts[1] == "backup"
+
+
 def file_id(path: Path) -> str:
     return hashlib.sha256(os.path.normcase(str(path.resolve())).encode("utf-8")).hexdigest()[:20]
 
@@ -142,6 +151,7 @@ class Workspace:
             for path in self.prototype_root.rglob("*.html")
             if is_within(path, self.project_root)
             and not any(part in IGNORED_PROJECT_HTML_DIRS for part in path.relative_to(self.project_root).parts)
+            and not is_output_backup(path, self.prototype_root)
         ]
         return sorted({path.resolve() for path in candidates}, key=lambda item: item.name.casefold())
 

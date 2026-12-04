@@ -18,9 +18,13 @@ class BuildTests(unittest.TestCase):
             p=build(m,self.root);self.assertEqual([],audit(p.read_text()));self.assertNotIn('<iframe',p.read_text());self.assertEqual(p.parent,(self.root/'outputs').resolve())
         self.assertEqual({'outputs'},set(p.name for p in self.root.iterdir()))
     def test_independent_versions(self):
-        self.assertEqual(build(fixture(),self.root).name,'prototype-demo.html')
-        self.assertEqual(build(fixture(),self.root,'iterate').name,'prototype-demo-v2.html')
-        self.assertEqual(build(fixture('nonframe'),self.root).name,'prototype-nonframe.html')
+        first=build(fixture(),self.root);self.assertEqual(first.name,'prototype-demo_v1.html');old=first.read_bytes()
+        second=build(fixture(),self.root,'iterate');self.assertEqual(second.name,'prototype-demo_v2.html')
+        # 版本升级后旧文件进入 backup，outputs 根目录只保留最高版本。
+        backup=self.root/'outputs/backup/prototype-demo/prototype-demo_v1.html'
+        self.assertEqual(backup.read_bytes(),old)
+        self.assertEqual([p.name for p in (self.root/'outputs').glob('prototype-demo*.html')],['prototype-demo_v2.html'])
+        self.assertEqual(build(fixture('nonframe'),self.root).name,'prototype-nonframe_v1.html')
     def test_create_does_not_overwrite(self):
         build(fixture(),self.root)
         with self.assertRaises(BuildError):build(fixture(),self.root)
@@ -57,8 +61,10 @@ class BuildTests(unittest.TestCase):
         m=fixture();m['pages'][0]['html']='<img src="data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode()+'">';m['pages'][0]['js']=''
         with self.assertRaises(BuildError):build(m,self.root)
     def test_version_gap_and_metadata(self):
-        p=build(fixture(),self.root);p.rename(p.with_name('prototype-demo-v8.html'))
-        new=build(fixture(),self.root,'iterate');self.assertEqual(new.name,'prototype-demo-v9.html');self.assertIn('"artifactVersion":9',new.read_text())
+        p=build(fixture(),self.root);p.rename(p.with_name('prototype-demo_v8.html'))
+        new=build(fixture(),self.root,'iterate');self.assertEqual(new.name,'prototype-demo_v9.html');self.assertIn('"artifactVersion":9',new.read_text())
+        self.assertTrue((self.root/'outputs/backup/prototype-demo/prototype-demo_v8.html').is_file())
+        self.assertEqual([q.name for q in (self.root/'outputs').glob('prototype-demo*.html')],['prototype-demo_v9.html'])
     def test_new_file_collision_preserves_other_writer(self):
         import os
         from unittest.mock import patch
@@ -67,7 +73,7 @@ class BuildTests(unittest.TestCase):
             Path(dest).write_text('concurrent')
             return original(source,dest)
         with patch('build_prototype.os.link',race),self.assertRaises(FileExistsError):build(fixture(),self.root)
-        self.assertEqual((self.root/'outputs/prototype-demo.html').read_text(),'concurrent')
+        self.assertEqual((self.root/'outputs/prototype-demo_v1.html').read_text(),'concurrent')
         self.assertFalse(list((self.root/'outputs').glob('*.tmp')))
 
 if __name__=='__main__':

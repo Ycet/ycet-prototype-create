@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{const root=path.resolve(process.argv[2]);const browser=await chromium.launch({channel:'chrome',headless:true});const results=[],errors=[],requests=[];
 try{
  const context=await browser.newContext({offline:true,viewport:{width:1440,height:1000}});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
- for(const style of ['journal','studio'])for(const [kind,file]of [['direction','design-direction'],['pages','prototype-pages'],['demo','prototype-demo'],['nonframe','prototype-nonframe']]){
+ for(const style of ['journal','studio'])for(const [kind,file]of [['direction','design-direction_v1'],['pages','prototype-pages_v1'],['demo','prototype-demo_v1'],['nonframe','prototype-nonframe_v1']]){
   await page.setViewportSize({width:1440,height:1000});await page.goto(pathToFileURL(path.join(root,style,'prototype/outputs',file+'.html')).href);
   const product=page.locator('[data-ycet-page-id=home]');const before=await product.evaluate(e=>({text:e.innerText,color:getComputedStyle(e).color,font:getComputedStyle(e).fontFamily}));
   if(kind==='direction'){

@@ -12,8 +12,8 @@ const {pathToFileURL}=require('node:url');
    const context=await browser.newContext({offline:true}),page=await context.newPage(),errors=[],network=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
    for(const port of ['ios','web','desktop-app']){
-    const share=path.join(root,'独立 分享',port);fs.mkdirSync(share,{recursive:true});const file=path.join(share,'prototype-nonframe.html');
-    fs.copyFileSync(path.join(root,port,'prototype/outputs/prototype-nonframe.html'),file);
+    const share=path.join(root,'独立 分享',port);fs.mkdirSync(share,{recursive:true});const file=path.join(share,'prototype-nonframe_v1.html');
+    fs.copyFileSync(path.join(root,port,'prototype/outputs/prototype-nonframe_v1.html'),file);
     await page.goto(pathToFileURL(file).href);
     assert.equal(await page.locator('iframe,.ycet-fit,[data-ycet-zoom]').count(),0);
     // 移动菜单避免覆盖样本左上方控件。

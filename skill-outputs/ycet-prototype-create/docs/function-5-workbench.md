@@ -2,7 +2,7 @@
 
 仅打开或预览无需加载其他协议。通过 scripts/prototype_workbench.py ensure --project-root <项目根> 启动或复用工作台；自动打开失败时提供返回 URL。
 
-递归展示 prototype/ 下所有 HTML，包含 outputs、设计方向和历史版本。没有 prototype 时仍启动空工作台。刷新恢复磁盘中存在的原型登记；移出只移出登记，不删除文件。
+递归展示 prototype/ 下所有 HTML，包含 outputs 根目录的现行版本、设计方向与迭代版本；outputs/backup/ 中的旧版本备份不登记为现行原型。没有 prototype 时仍启动空工作台。刷新恢复磁盘中存在的原型登记；移出只移出登记，不删除文件。
 
 收到请求 ID／请求包／执行指令后才读取 workbench-request.md 并修改，执行 request show/begin/complete。直接修改包内现有文件，不进入功能三、不询问类型或版本、不生成迭代文件，包含全页修改也是如此。只处理 readyFileIds，以摘要和唯一指纹定位，独立文件允许部分成功。改动范围内新增或调整的可见文字按 shared-ui-authenticity.md 写成真实产品文案；文案检查属于修改执行本身，不追加修改后验收。
 

@@ -5,10 +5,10 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     errors=[]
-    required=['docs/presentation-design.md','scripts/presentation.py','assets/presentation.css','scripts/shell_theme.py','assets/shell-theme.css','scripts/prototype_syntax.py','docs/workbench-request.md','docs/workbench-maintenance.md','docs/prototype-validation.md','assets/nonframe.css','VERSION','SKILL.md','agents/openai.yaml','docs/function-1-requirements.md','docs/function-2-ui-direction.md','docs/function-3-prototype-production.md','docs/function-4-existing-prototype-edit.md','docs/function-5-workbench.md','docs/shared-change-policy.md','docs/shared-prototype-standards.md','docs/shared-ui-authenticity.md','scripts/copy_audit.py','docs/shared-workbench-protocol.md','docs/prototype-types.md','scripts/build_prototype.py','scripts/prototype_document.py','scripts/prototype_guard.py']
+    required=['docs/presentation-design.md','scripts/presentation.py','assets/presentation.css','scripts/shell_theme.py','assets/shell-theme.css','scripts/prototype_syntax.py','docs/workbench-request.md','docs/workbench-maintenance.md','docs/prototype-validation.md','assets/nonframe.css','VERSION','SKILL.md','agents/openai.yaml','docs/function-1-requirements.md','docs/function-2-ui-direction.md','docs/function-3-prototype-production.md','docs/function-4-existing-prototype-edit.md','docs/function-5-workbench.md','docs/shared-change-policy.md','docs/shared-prototype-standards.md','docs/shared-ui-authenticity.md','scripts/copy_audit.py','docs/shared-workbench-protocol.md','docs/prototype-types.md','scripts/build_prototype.py','scripts/prototype_document.py','scripts/prototype_guard.py','scripts/test_versioning_v426.py']
     for name in required:
         if not (ROOT/name).is_file():errors.append('缺少 '+name)
-    if (ROOT/'VERSION').read_text().strip()!='4.2.5':errors.append('版本不匹配')
+    if (ROOT/'VERSION').read_text().strip()!='4.2.6':errors.append('版本不匹配')
     version=(ROOT/'VERSION').read_text().strip()
     if ('v'+version) not in (ROOT/'SKILL.md').read_text():errors.append('入口版本不匹配')
     if "'skillVersion':'"+version+"'" not in (ROOT/'scripts/build_prototype.py').read_text():errors.append('元数据版本不匹配')
@@ -31,6 +31,11 @@ def main():
         text=(ROOT/name).read_text()
         if 'prototype-validation.md' not in text:errors.append('缺少修改结束规则引用 '+name)
         if '修改后运行 prototype_guard.py' in text or '重新运行同一守卫' in text:errors.append('残留无条件修改验收 '+name)
+    build=(ROOT/'scripts/build_prototype.py').read_text()
+    if "_v1.html" not in build or 'archive_versions' not in build:errors.append('构建器缺少 _v1 命名或版本归档实现')
+    if 'is_output_backup' not in (ROOT/'scripts/prototype_workbench.py').read_text():errors.append('工作台缺少 backup 排除实现')
+    for name in ['docs/shared-change-policy.md','docs/shared-prototype-standards.md','docs/function-3-prototype-production.md','docs/function-5-workbench.md']:
+        if 'backup' not in (ROOT/name).read_text():errors.append('缺少版本备份规则 '+name)
     entry=(ROOT/'SKILL.md').read_text()
     if 'shared-ui-authenticity.md' not in entry:errors.append('入口缺少文案真实性规范引用')
     if 'copy_audit.py' not in entry:errors.append('入口缺少文案审查脚本引用')

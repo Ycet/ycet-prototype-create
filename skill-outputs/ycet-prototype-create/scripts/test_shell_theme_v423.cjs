@@ -8,7 +8,7 @@ const {pathToFileURL}=require('node:url');
  try{
   const context=await browser.newContext({offline:true,viewport:{width:1280,height:800}});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});
-  for(const name of ['light','dark'])for(const [kind,file]of [['pages','prototype-pages'],['demo','prototype-demo'],['direction','design-direction'],['nonframe','prototype-nonframe']]){
+  for(const name of ['light','dark'])for(const [kind,file]of [['pages','prototype-pages_v1'],['demo','prototype-demo_v1'],['direction','design-direction_v1'],['nonframe','prototype-nonframe_v1']]){
    const output=path.join(root,'独立 分享',name);fs.mkdirSync(output,{recursive:true});const source=path.join(output,file+'.html');fs.copyFileSync(path.join(root,name,'prototype/outputs',file+'.html'),source);
    await page.setViewportSize({width:1280,height:800});await page.goto(pathToFileURL(source).href);
    const theme=await page.locator('#ycet-metadata').evaluate(e=>JSON.parse(e.textContent).shellTheme);

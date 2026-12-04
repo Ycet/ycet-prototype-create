@@ -3,7 +3,7 @@ name: ycet-prototype-create
 description: Refine product requirements, confirm UI direction, create self-contained static, framed interactive or frameless mobile/desktop HTML prototypes, adapt existing HTML or screenshot prototypes, and edit them through a local visual workbench. Use for product prototyping, offline HTML demos, prototype modifications or workbench change requests.  
 ---
 
-# YCET Prototype Creator v4.2.5
+# YCET Prototype Creator v4.2.6
 
 ## 路由
 
@@ -49,9 +49,10 @@ flowchart TD
 ## 全局契约
 
 - 全部生成 HTML 位于 prototype/outputs/；Spec 在 prototype/docs/Spec.md，素材归档 prototype/assets/。
+- 文件命名固定为 `prototype-pages_vN.html`、`prototype-demo_vN.html`、`prototype-nonframe_vN.html`、`design-direction_vN.html`，首次生成即 `_v1`；版本升级后旧文件归档到 `prototype/outputs/backup/<类型基名>/`，`outputs/` 根目录只保留最高版本。旧命名（无后缀基名或 `-vN`）仍可读取，升级时一并归档。
 - 生成前读 docs/shared-prototype-standards.md；修改前读 docs/shared-change-policy.md。
 - 生成或修改任何产品页面前读 docs/shared-ui-authenticity.md：所有可见文字必须是真实 App 的最终产品文案，不得出现交互说明、功能解释、原型注释、占位内容或面向设计／开发的提示；交互必须由真实 UI 承载，不得用文字描述。首次生成或用户明确要求时运行 scripts/copy_audit.py 审查产品页面文案。
-- 所有交付 HTML 使用直接 DOM、内联资源，无 iframe/srcdoc 和外部运行依赖，包含 design-direction.html。
+- 所有交付 HTML 使用直接 DOM、内联资源，无 iframe/srcdoc 和外部运行依赖，包含设计方向展板文件。
 - 首次制作或类型转换须明确 A 静态、B 交互、C 无框架交互；当前上下文已有明确选型则沿用，否则询问并等待实际回答。已有标准原型普通修改沿用元数据类型。
 - 破坏性变更、增删页面或全部页面同时修改，写入前询问版本策略，推荐新增迭代文件；普通局部修改直接改现有文件。
 - 工作台请求是明确例外：原文件修改，不问类型／版本，不生成迭代文件。
@@ -63,4 +64,4 @@ flowchart TD
 
 ## 完成
 
-列出功能、文件、类型、版本策略、页面与资源内联情况、实际执行情况、限制及继续方式；说明已按 shared-ui-authenticity.md 检查页面文案（修改任务写明检查范围，用户明确要求的例外如实记录）；未验收时不得声称验证通过。未实际测试的浏览器／真机明确标注，不宣称已更新日志。
+列出功能、文件（含版本号与旧版本备份位置）、类型、版本策略、页面与资源内联情况、实际执行情况、限制及继续方式；说明已按 shared-ui-authenticity.md 检查页面文案（修改任务写明检查范围，用户明确要求的例外如实记录）；未验收时不得声称验证通过。未实际测试的浏览器／真机明确标注，不宣称已更新日志。

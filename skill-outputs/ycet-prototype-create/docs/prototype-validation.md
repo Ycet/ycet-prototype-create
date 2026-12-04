@@ -10,7 +10,7 @@
 
 ## 构建用途
 
-优先直接编辑现有 HTML，保留稳定标识。需要构建器时，iterate/overwrite 默认 modify；已交付原型后续类型转换创建新基名时显式 --purpose modify。修改默认不调用 audit；仅用户明确要求验证才传 --validate。首次 create 默认 initial，保留构建内守卫；已通过的相同字节不重复守卫。
+优先直接编辑现有 HTML，保留稳定标识。需要构建器时，iterate/overwrite 默认 modify；已交付原型后续类型转换创建新的目标类型文件（如 `prototype-nonframe_v1.html`）时显式 --purpose modify。修改默认不调用 audit；仅用户明确要求验证才传 --validate。首次 create 默认 initial，保留构建内守卫；已通过的相同字节不重复守卫。
 
 ## 何时验证
 

@@ -6,7 +6,7 @@ for(const channel of ['chrome','msedge','firefox','webkit']){
  let browser;try{browser=channel==='webkit'?await webkit.launch({headless:true}):channel==='firefox'?await firefox.launch({headless:true}):await chromium.launch({channel,headless:true});}catch(e){results.push({channel,status:'unavailable',reason:e.message.split('\n')[0]});continue;}
  try{
  const context=await browser.newContext({viewport:{width:1280,height:720},offline:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const network=[];page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
- for(const [type,name] of [['pages','prototype-pages'],['demo','prototype-demo'],['nonframe','prototype-nonframe'],['direction','design-direction']]){
+ for(const [type,name] of [['pages','prototype-pages_v1'],['demo','prototype-demo_v1'],['nonframe','prototype-nonframe_v1'],['direction','design-direction_v1']]){
   const share=path.join(root,'独立 分享',name);fs.mkdirSync(share,{recursive:true});const standalone=path.join(share,name+'.html');fs.copyFileSync(path.join(root,'prototype/outputs',name+'.html'),standalone);await page.goto(pathToFileURL(standalone).href);assert.equal(await page.locator('iframe,object,embed').count(),0);
   if(type==='pages') {assert.equal(await page.locator('.ycet-page:visible').count(),2);const url=page.url();await page.locator('[data-ycet-page-id=home] [data-ycet-nav-target]').click();assert.equal(page.url(),url);}
   if(type==='nonframe'){const b=await page.locator('.ycet-menu').boundingBox();await page.mouse.move(b.x+20,b.y+20);await page.mouse.down();await page.mouse.move(b.x+220,b.y+300,{steps:8});await page.mouse.up();}

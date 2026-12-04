@@ -18,4 +18,4 @@ B/C 可以叠加 button.ycet-image-hotspot，设置 aria-label 和 data-ycet-nav
 
 制作时保持资源内联、图片比例、固定边界与交互目标有效；改动范围内新增或调整的可见文字按 shared-ui-authenticity.md 写成真实产品文案，只读继承的来源文案不擅自改写。完成说明列出来源、文案检查范围和限制，不写 EditLog。首次生成目标原型文件保留首次交付验收，包含页面、核心交互及图片／热区等相关检查，遵循 prototype-validation.md；已交付目标原型的后续修改保存后直接结束，不追加验收。
 
-接管旧 mobile 文件或转为 nonframe 时保留来源，重新处理固定宽高、根裁切及滚动容器。新文件基名按类型决定。首次从来源 HTML／图片建立目标交付文件，使用 --mode create --purpose initial 并保留验收；已交付目标原型的后续转换或新增迭代仍属修改，确需调用构建器传 --purpose modify，不因新文件名自动验收。
+接管旧 mobile 文件或转为 nonframe 时保留来源，重新处理固定宽高、根裁切及滚动容器。新文件基名按类型决定，首次生成使用 `<类型基名>_v1.html`；新增迭代使用 `_vN` 并将同族旧版本归档到 prototype/outputs/backup/<类型基名>/，遵守 shared-change-policy.md。首次从来源 HTML／图片建立目标交付文件，使用 --mode create --purpose initial 并保留验收；已交付目标原型的后续转换或新增迭代仍属修改，确需调用构建器传 --purpose modify，不因新文件名自动验收。

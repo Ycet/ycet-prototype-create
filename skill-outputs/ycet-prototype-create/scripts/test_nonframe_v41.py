@@ -72,8 +72,8 @@ class NonframeTests(unittest.TestCase):
         (self.root/'outputs/prototype-mobile-v9.html').write_text('历史')
         model = sample('ios'); model['type'] = 'mobile'
         with self.assertWarns(UserWarning): output = build(model, self.root)
-        self.assertEqual(output.name, 'prototype-nonframe.html')
-        self.assertEqual(build(sample(), self.root, 'iterate').name, 'prototype-nonframe-v2.html')
+        self.assertEqual(output.name, 'prototype-nonframe_v1.html')
+        self.assertEqual(build(sample(), self.root, 'iterate').name, 'prototype-nonframe_v2.html')
         self.assertEqual((self.root/'outputs/prototype-mobile-v9.html').read_text(), '历史')
 
     def test_initial_audit_and_modify_skip(self):

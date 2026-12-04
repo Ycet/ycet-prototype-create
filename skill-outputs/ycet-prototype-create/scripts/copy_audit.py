@@ -2,7 +2,7 @@
 """产品页面可见文案审查：只扫描 section.ycet-page 内部，提示原型说明性文案。
 
 输出 warning 供改写；脚本不替代人工判断，也不代表浏览器验收通过。
-用法：python scripts/copy_audit.py prototype/outputs/prototype-demo.html
+用法：python scripts/copy_audit.py prototype/outputs/prototype-demo_v1.html
 """
 import argparse
 import json

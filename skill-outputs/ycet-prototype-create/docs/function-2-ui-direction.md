@@ -20,7 +20,7 @@
 
 ### 选择 Skill
 
-读取所选 Skill 并应用其视觉设计方法、设计约束和必要输入。主流程、阶段确认、单文件格式、写入策略与工作台边界由本 Skill 统一管理；外部 Skill 不另开一套访谈、不自动发布或生成正式原型。复用已经确认的需求和视觉输入；外部规则与本 Skill 产物契约冲突时保留视觉意图并适配到当前产物，无法适配才说明具体冲突。生成 `design-direction.html` 前允许更换；生成后更换必须重新生成并重新确认。
+读取所选 Skill 并应用其视觉设计方法、设计约束和必要输入。主流程、阶段确认、单文件格式、写入策略与工作台边界由本 Skill 统一管理；外部 Skill 不另开一套访谈、不自动发布或生成正式原型。复用已经确认的需求和视觉输入；外部规则与本 Skill 产物契约冲突时保留视觉意图并适配到当前产物，无法适配才说明具体冲突。生成 `design-direction_v1.html` 前允许更换；生成后更换必须重新生成并重新确认（重设计按版本策略生成 `design-direction_vN.html`，旧版本归档）。
 
 ### 不使用 Skill
 
@@ -36,6 +36,6 @@
 
 ## 设计方向预览
 
-读取 shared-prototype-standards.md、presentation-design.md 与 shared-ui-authenticity.md。生成 prototype/outputs/design-direction.html，内联色彩、字体、按钮、反馈组件与一个首页预览。全部使用直接 DOM，不生成首页独立文件，不使用 iframe。展板自身的标题、色板用途与组件说明可以解释设计决策；首页预览和组件样本中的可见文字必须是真实产品文案，不得出现“点击体验”“这里用于展示”等演示或说明文案。可使用 build_prototype.py 的 direction 类型；首页 fragment 放入 pages，设计展板使用 direction 对象，特色组件以片段提供，局部样式／交互放入 directionCss／directionJs；directionHtml 只作兼容补充。外围展示壳与首页共用同一视觉方向，按 shared-prototype-standards.md 提供 shellTheme，并将其沿用到正式产物。用户确认方向并继续后，进入功能三询问 A/B/C。重新设计按 shared-change-policy.md 决定文件策略。
+读取 shared-prototype-standards.md、presentation-design.md 与 shared-ui-authenticity.md。生成 prototype/outputs/design-direction_v1.html（重设计按版本策略用 `_vN`；旧版本归档到 prototype/outputs/backup/design-direction/），内联色彩、字体、按钮、反馈组件与一个首页预览。全部使用直接 DOM，不生成首页独立文件，不使用 iframe。展板自身的标题、色板用途与组件说明可以解释设计决策；首页预览和组件样本中的可见文字必须是真实产品文案，不得出现“点击体验”“这里用于展示”等演示或说明文案。可使用 build_prototype.py 的 direction 类型；首页 fragment 放入 pages，设计展板使用 direction 对象，特色组件以片段提供，局部样式／交互放入 directionCss／directionJs；directionHtml 只作兼容补充。外围展示壳与首页共用同一视觉方向，按 shared-prototype-standards.md 提供 shellTheme，并将其沿用到正式产物。用户确认方向并继续后，进入功能三询问 A/B/C。重新设计按 shared-change-policy.md 决定文件策略。
 
 方向预览中的设备尺寸是展示参考。后续选择 C 无框架类型时按产品端口和实际浏览器视口重排，不能把预览尺寸写成产品根宽高。修改已有方向预览同样遵守 prototype-validation.md：完成修改即结束，用户未要求时不追加验收。

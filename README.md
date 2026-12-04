@@ -5,7 +5,7 @@
 
 把产品想法变成可独立分享的 HTML 原型，并通过本地工作台预览和修改。
 
-[![Version](https://img.shields.io/badge/version-v4.2.5-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
+[![Version](https://img.shields.io/badge/version-v4.2.6-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
 [![Agent Skill](https://img.shields.io/badge/type-Agent%20Skill-0f766e)](skill-outputs/ycet-prototype-create/SKILL.md)
 [![License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
@@ -49,7 +49,7 @@ $ycet-prototype-create
 | 功能 | 职责 | 主要输出 |
 | --- | --- | --- |
 | 功能一 | 完善产品需求 | prototype/docs/Spec.md |
-| 功能二 | 确认 UI 方向 | prototype/outputs/design-direction.html |
+| 功能二 | 确认 UI 方向 | prototype/outputs/design-direction_v1.html |
 | 功能三 | 选择并制作原型 | 静态、带框架交互或无框架交互 HTML 原型 |
 | 功能四 | 基于现有原型或图片重构、修改 | 更新后的原型文件与相关文档 |
 | 功能五 | 启动本地原型工作台 | 可浏览和编辑当前 prototype/ 下原型的工作台 |
@@ -102,9 +102,9 @@ $ycet-prototype-create
 
 | 选项 | 类型 | 初始文件名 |
 | --- | --- | --- |
-| A | 静态原型页面 | prototype/outputs/prototype-pages.html |
-| B | 可交互原型 demo | prototype/outputs/prototype-demo.html |
-| C | 无框架交互原型 demo | prototype/outputs/prototype-nonframe.html |
+| A | 静态原型页面 | prototype/outputs/prototype-pages_v1.html |
+| B | 可交互原型 demo | prototype/outputs/prototype-demo_v1.html |
+| C | 无框架交互原型 demo | prototype/outputs/prototype-nonframe_v1.html |
 
 C 同时适用于手机和 PC，按产品端口填满浏览器视口，长页面正常滚动。功能四处理图片时保留原图比例与视觉；HTML 整体重设计才重新确认 UI 方向，随后按 A/B/C 类型规则制作或修改。功能五的工作台直接修改现有文件，不再询问原型类型，也不再提供“同步 pages”功能。
 
@@ -122,7 +122,9 @@ C 同时适用于手机和 PC，按产品端口填满浏览器视口，长页面
 当修改涉及破坏性变更、页面新增或删除，或需要同时调整全部页面的 UI 风格、元素或交互时，Skill 会先询问：
 
 1. 在当前原型文件上修改；或
-2. 创建版本化迭代文件，例如 prototype-demo-v2.html、prototype-pages-v3.html。
+2. 创建版本化迭代文件，例如 prototype-demo_v2.html、prototype-pages_v3.html。
+
+文件命名固定为 `<类型基名>_vN.html`，首次生成即 `_v1`。每次新增迭代后，同类型旧版本会原样移动到 `prototype/outputs/backup/<类型基名>/`，`outputs/` 根目录只保留最高版本。覆盖修改与工作台修改保持原文件名和版本不变；旧命名（无后缀基名或 `-vN`）可继续读取，迭代时一并归档。
 
 原型工作台提交的修改始终直接写入当前文件，不创建迭代副本。Skill 不会自动维护 EditLog.md，也不会在不同原型类型之间同步内容。全站清理说明性文案或统一改写可见文字按全页修改处理，需要先确认版本策略。
 
@@ -135,7 +137,7 @@ skill-outputs/
 │   ├── VERSION
 │   ├── docs/
 │   └── scripts/
-└── ycet-prototype-create-v4.2.5.skill # 打包发布物
+└── ycet-prototype-create-v4.2.6.skill # 打包发布物
 ~~~
 
 用户任务执行时，项目内的 prototype/ 目录用于保存需求、素材和所有原型输出。
@@ -162,7 +164,7 @@ node scripts/test_workbench_v4.cjs <empty-test-directory>
 发布前可生成发布审计报告：
 
 ~~~bash
-python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v4.2.5.skill
+python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v4.2.6.skill
 ~~~
 
 ## 文档
@@ -183,4 +185,4 @@ python scripts/release_audit.py --output <output-directory>/ycet-prototype-creat
 
 原型修改完成并保存后直接结束，默认不追加静态守卫、浏览器检查或局部／全量回归。仅用户明确要求测试时执行指定范围。工作台保留必要请求收尾；首次生成和 Skill 开发使用各自的验收要求。页面文案真实性审查属于制作步骤，不作为修改后的追加验收。
 
-执行约定见 [原型验证边界](skill-outputs/ycet-prototype-create/docs/prototype-validation.md)。[v4.2.5 验证记录](skill-outputs/ycet-prototype-create-v4.2.5-validation.md)说明了本版 UI 文案真实性与展示壳调整的验证范围；历史方案位于 [v4.1.0 归档](docs/spec/v4.1.0/优化执行方案.md)。
+执行约定见 [原型验证边界](skill-outputs/ycet-prototype-create/docs/prototype-validation.md)。[v4.2.6 验证记录](skill-outputs/ycet-prototype-create-v4.2.6-validation.md)说明了本版文件命名、版本备份与旧命名兼容的验证范围；历史方案位于 [v4.1.0 归档](docs/spec/v4.1.0/优化执行方案.md)。
