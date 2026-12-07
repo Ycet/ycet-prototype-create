@@ -9,6 +9,8 @@ const {spawn}=require('node:child_process');
  const source=path.join(dir,'prototype-demo_v1.html');
  const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>body{padding:36px;font-family:system-ui;background:#f6f8fc}h2{width:240px;height:40px;font-size:24px;border-radius:4px;background:white}p{color:#667085}</style><h2 id="sample">项目概览</h2><p>查看项目进展，管理团队工作。</p></html>';
  fs.writeFileSync(source,html);
+ const backupDir=path.join(dir,'backup/prototype-demo');fs.mkdirSync(backupDir,{recursive:true});
+ const backupFile=path.join(backupDir,'prototype-demo_v1.html');fs.writeFileSync(backupFile,'<!doctype html><html lang="zh-CN"><body><p>历史版本</p></body></html>');
  const port=await new Promise(resolve=>{const server=net.createServer();server.listen(0,'127.0.0.1',()=>{const value=server.address().port;server.close(()=>resolve(value));});});
  const token='property-test',url='http://127.0.0.1:'+port;
  const server=spawn(process.env.PYTHON||'python3',[path.join(__dirname,'prototype_workbench.py'),'serve','--project-root',root,'--port',String(port),'--token',token],{env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'},stdio:'ignore'});
@@ -24,10 +26,23 @@ const {spawn}=require('node:child_process');
   assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-expanded'),'false');
   assert.equal(await page.locator('.inspector').count(),0);
   assert.equal(await page.locator('#send-ai').count(),1);
+  // 交互工具已归入顶栏「发送给 AI」左侧，独立工作台工具条不再存在。
+  assert.equal(await page.locator('.workspace-toolbar').count(),0);
+  assert.equal(await page.locator('#current-path').count(),0);
+  const toolLayout=await page.evaluate(()=>{const tools=document.querySelector('#topbar-tools');const send=document.querySelector('#send-ai');if(!tools||!send)return null;return{inActions:tools.parentElement.classList.contains('topbar-actions'),leftOfSend:tools.getBoundingClientRect().right<=send.getBoundingClientRect().left+0.5,ids:[...tools.querySelectorAll('button')].map(b=>b.id)};});
+  assert(toolLayout&&toolLayout.inActions,`topbar tools should sit in topbar actions: ${JSON.stringify(toolLayout)}`);
+  assert(toolLayout.leftOfSend,`topbar tools should be left of send button: ${JSON.stringify(toolLayout)}`);
+  assert.deepEqual(toolLayout.ids,['zoom-out','zoom-reset','zoom-value','zoom-in','refresh-preview','clear-annotations','select-mode']);
 
   await page.locator('#collapse-sidebar').click();
   assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-expanded'),'true');
-  await page.locator('.file-row').filter({hasText:'prototype-demo_v1.html'}).click();
+  // backup/ 下的版本存档也要登记到工作台，并单独成组、带“备份”徽标。
+  await page.waitForFunction(()=>[...document.querySelectorAll('.file-row')].some(row=>row.textContent.includes('prototype-demo_v1.html')));
+  const backupGroup=page.locator('.file-group').filter({hasText:'backup/prototype-demo'});
+  assert(await backupGroup.count()===1,'backup group should be registered');
+  assert.equal(await backupGroup.locator('.file-row').locator('.source-badge:not(.hidden)').textContent(),'备份');
+  // 主源文件与备份文件同名，按分组定位 outputs 组内的现行原型。
+  await page.locator('.file-group').filter({hasText:'outputs'}).locator('.file-row').filter({hasText:'prototype-demo_v1.html'}).click();
   const preview=page.frameLocator('#preview-frame');await preview.locator('#sample').waitFor();
 
   // 选择工具开启前无画布提示；开启后出现，可关闭且关闭后再次开启不再出现。
@@ -43,6 +58,8 @@ const {spawn}=require('node:child_process');
   assert(await page.locator('#select-mode').evaluate(e=>e.classList.contains('active')));
   await preview.locator('#sample').click();
   await page.waitForFunction(()=>document.querySelector('#selected-name').textContent==='h2#sample');
+  // 选中后属性卡片保持关闭，只有点击预览内“属性”按钮才打开。
+  assert(await page.locator('#property-card').evaluate(e=>e.classList.contains('hidden')),'selection must not open property card');
   const iframeButtons=await page.frameLocator('#preview-frame').locator('.ycet-editor-actions button').count();
   assert.equal(iframeButtons,2);
   await page.frameLocator('#preview-frame').locator('.ycet-editor-actions .ycet-editor-action').nth(0).click();

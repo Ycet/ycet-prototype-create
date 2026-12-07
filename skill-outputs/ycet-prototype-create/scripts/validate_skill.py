@@ -8,7 +8,7 @@ def main():
     required=['docs/presentation-design.md','scripts/presentation.py','assets/presentation.css','scripts/shell_theme.py','assets/shell-theme.css','scripts/prototype_syntax.py','docs/workbench-request.md','docs/workbench-maintenance.md','docs/prototype-validation.md','assets/nonframe.css','VERSION','SKILL.md','agents/openai.yaml','docs/function-1-requirements.md','docs/function-2-ui-direction.md','docs/function-3-prototype-production.md','docs/function-4-existing-prototype-edit.md','docs/function-5-workbench.md','docs/shared-change-policy.md','docs/shared-prototype-standards.md','docs/shared-ui-authenticity.md','scripts/copy_audit.py','docs/shared-workbench-protocol.md','docs/prototype-types.md','scripts/build_prototype.py','scripts/prototype_document.py','scripts/prototype_guard.py','scripts/test_versioning_v426.py']
     for name in required:
         if not (ROOT/name).is_file():errors.append('缺少 '+name)
-    if (ROOT/'VERSION').read_text().strip()!='5.0.0':errors.append('版本不匹配')
+    if (ROOT/'VERSION').read_text().strip()!='5.1.0':errors.append('版本不匹配')
     version=(ROOT/'VERSION').read_text().strip()
     if ('v'+version) not in (ROOT/'SKILL.md').read_text():errors.append('入口版本不匹配')
     if "'skillVersion':'"+version+"'" not in (ROOT/'scripts/build_prototype.py').read_text():errors.append('元数据版本不匹配')
@@ -39,11 +39,20 @@ def main():
     if '"backup": is_output_backup' not in workbench:errors.append('工作台缺少 backup 登记标记')
     if 'prune_missing' not in workbench:errors.append('工作台刷新缺少双向对账实现')
     card=(ROOT/'assets/workbench/index.html').read_text()
-    for marker in ['id="property-card"','id="send-ai"','id="refresh-preview"','id="reset-current"']:
-        if marker not in card:errors.append('工作台缺少 5.0.0 界面元素 '+marker)
+    for marker in ['id="property-card"','id="send-ai"','id="refresh-preview"','id="reset-current"','id="topbar-tools"']:
+        if marker not in card:errors.append('工作台缺少界面元素 '+marker)
     if 'id="collapse-inspector"' in card or 'class="inspector"' in card:errors.append('工作台仍保留右侧属性栏')
+    # v5.1.0：移除独立工作台工具条，预览工具并入顶栏「发送给 AI」左侧。
+    if 'workspace-toolbar' in card or 'id="current-path"' in card:errors.append('工作台仍保留独立工作台工具条')
+    if card.index('id="topbar-tools"') > card.index('id="send-ai"'):errors.append('顶栏工具未放在发送按钮左侧')
     js=(ROOT/'assets/workbench/app.js').read_text()
     if 'showPropertyCard' not in js or 'resetCurrent' not in js:errors.append('工作台缺少属性卡片或恢复默认实现')
+    if 'WORKBENCH_VERSION' not in js or 'applyConnectionStatus' not in js:errors.append('工作台缺少服务端版本握手')
+    if 'WORKBENCH_VERSION = "'+version+'"' not in js:errors.append('前端版本常量与 VERSION 不一致')
+    if 'if (state.propertyCardOpen) placePropertyCard' not in js:errors.append('属性卡片仍会在选中时自动打开')
+    if 'serverVersion' not in workbench:errors.append('工作台状态接口缺少服务端版本')
+    if 'SKILL_VERSION' not in workbench:errors.append('工作台缺少服务端版本常量')
+    if 'backup/<' not in workbench and 'parts[1] == "backup"' not in workbench:errors.append('工作台缺少备份分组实现')
     runtime=(ROOT/'assets/workbench/preview-runtime.js').read_text()
     if 'property-request' not in runtime:errors.append('预览运行时缺少属性请求事件')
     for name in ['docs/shared-change-policy.md','docs/shared-prototype-standards.md','docs/function-3-prototype-production.md','docs/function-5-workbench.md']:

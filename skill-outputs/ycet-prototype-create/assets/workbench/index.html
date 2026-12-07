@@ -11,6 +11,19 @@
       <header class="topbar glass">
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>Prototype Studio</strong><span id="project-name" class="mono muted">正在连接...</span></div>
         <div class="topbar-actions">
+          <!-- 预览工具归入顶栏，位于「发送给 AI」左侧；原先独立的工作台工具条已移除。 -->
+          <div id="topbar-tools" class="topbar-tools" aria-label="预览工具">
+            <div class="zoom-controls" aria-label="预览缩放">
+              <button id="zoom-out" class="toolbar-icon" type="button" aria-label="缩小"><svg><use href="/assets/icons.svg#minus" /></svg></button>
+              <button id="zoom-reset" class="toolbar-icon" type="button" data-tooltip="复原缩放到 100%" aria-label="复原缩放到 100%"><svg><use href="/assets/icons.svg#refresh-cw" /></svg></button>
+              <button id="zoom-value" class="zoom-value" type="button">100%</button>
+              <input id="zoom-input" class="zoom-input hidden" type="number" min="25" max="200" aria-label="精确缩放百分比" />
+              <button id="zoom-in" class="toolbar-icon" type="button" aria-label="放大"><svg><use href="/assets/icons.svg#plus" /></svg></button>
+            </div>
+            <button id="refresh-preview" class="text-button" type="button" data-tooltip="重新加载预览页面" aria-label="刷新页面"><span>刷新页面</span></button>
+            <button id="clear-annotations" class="toolbar-action" type="button" disabled><svg><use href="/assets/icons.svg#trash" /></svg><span>清空批注</span></button>
+            <button id="select-mode" class="select-button" type="button" aria-label="选择元素"><svg><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择元素</span></button>
+          </div>
           <button id="send-ai" class="primary-button send-ai-button" type="button" data-tooltip="把当前草稿打包发送给当前会话" aria-label="发送给 AI">发送给 AI</button>
           <div class="status"><span id="connection-dot" class="status-dot"></span><span id="connection-copy">本地工作区</span></div>
           <button id="toggle-theme" class="icon-button" type="button" aria-label="切换深色模式" aria-pressed="false" data-tooltip="切换深色模式"><svg><use href="/assets/icons.svg#moon" /></svg></button>
@@ -30,24 +43,13 @@
         </aside>
 
         <section class="workspace">
-          <header class="workspace-toolbar glass">
-            <span id="current-path" class="path mono">未选择文件</span>
-            <div class="zoom-controls" aria-label="预览缩放">
-              <button id="zoom-out" class="toolbar-icon" type="button" aria-label="缩小"><svg><use href="/assets/icons.svg#minus" /></svg></button>
-              <button id="zoom-reset" class="toolbar-icon" type="button" data-tooltip="复原缩放到 100%" aria-label="复原缩放到 100%"><svg><use href="/assets/icons.svg#refresh-cw" /></svg></button>
-              <button id="zoom-value" class="zoom-value" type="button">100%</button>
-              <input id="zoom-input" class="zoom-input hidden" type="number" min="25" max="200" aria-label="精确缩放百分比" />
-              <button id="zoom-in" class="toolbar-icon" type="button" aria-label="放大"><svg><use href="/assets/icons.svg#plus" /></svg></button>
-            </div>
-            <div class="toolbar-end"><button id="refresh-preview" class="text-button" type="button" data-tooltip="重新加载预览页面" aria-label="刷新页面">刷新页面</button><button id="clear-annotations" class="toolbar-action" type="button" disabled><svg><use href="/assets/icons.svg#trash" /></svg>清空批注</button><button id="select-mode" class="select-button" type="button"><svg><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择元素</span></button></div>
-          </header>
           <div id="canvas-viewport" class="canvas-viewport">
             <div id="canvas-board" class="canvas-board">
               <div id="preview-shell" class="preview-shell"><iframe id="preview-frame" title="HTML 页面预览" scrolling="yes"></iframe></div>
             </div>
             <div id="empty-state" class="empty-state hidden"><b>工作区还没有 HTML</b><span>生成原型 HTML 后，点击左侧刷新按钮加入工作区。</span></div>
             <div id="canvas-hints" class="canvas-hints hidden" role="note" aria-live="polite">
-              <span class="canvas-hint"><svg aria-hidden="true"><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择工具已开启：点击页面元素查看属性，<kbd>Esc</kbd> 退出</span></span>
+              <span class="canvas-hint"><svg aria-hidden="true"><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择工具已开启：点击页面元素后，点「属性」查看或「批注」添加，<kbd>Esc</kbd> 退出</span></span>
               <button id="canvas-hint-dismiss" class="canvas-hint-dismiss" type="button" aria-label="关闭提示">关闭</button>
             </div>
           </div>
@@ -56,7 +58,7 @@
 
       <div id="edge-reveal" class="edge-reveal" aria-hidden="true"></div>
 
-      <!-- 属性编辑浮动卡片：选中组件后出现在组件旁，可拖动位置。 -->
+      <!-- 属性编辑浮动卡片：点击元素旁的「属性」按钮后出现在组件旁，可拖动位置。 -->
       <section id="property-card" class="property-card hidden" aria-label="属性编辑卡片">
         <header id="property-card-head" class="property-card-head" data-tooltip="按住拖动移动卡片">
           <span class="property-card-grip" aria-hidden="true"></span>

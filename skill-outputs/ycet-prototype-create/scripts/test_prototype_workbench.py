@@ -95,6 +95,20 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue((self.root / ".ycet-editor" / "workspace.json").is_file())
         self.assertFalse((self.prototype / ".ycet-editor").exists())
 
+    def test_backup_files_registered_in_backup_group_and_pruned_on_refresh(self) -> None:
+        """outputs/backup/ 版本存档也登记到工作区，自动分组为 backup/<家族名>，刷新对账清理已删除记录。"""
+        backup = write(self.prototype / "outputs" / "backup" / "home-demo" / "home-demo_v1.html", "<!doctype html><p>v1</p>")
+        workspace = workbench.Workspace(self.root)
+        record = next(item for item in workspace.public()["files"] if item["name"] == "home-demo_v1.html")
+        self.assertTrue(record["backup"])
+        self.assertEqual(record["automaticGroup"], "backup/home-demo")
+
+        backup.unlink()
+        pruned = workspace.scan(prune_missing=True)
+
+        self.assertNotIn(record["id"], {item["id"] for item in pruned["files"]})
+        self.assertIn(record["id"], pruned["prunedFileIds"])
+
     def test_external_registration_and_remove_never_deletes(self) -> None:
         with tempfile.TemporaryDirectory() as external_root:
             external = write(Path(external_root) / "external.html", "<p>outside</p>")
@@ -193,6 +207,14 @@ class ServiceTests(unittest.TestCase):
             self.assertIn("Content-Security-Policy", response.headers)
         self.assertEqual(digest(self.home), self.original_sha)
 
+
+    def test_state_and_health_report_server_version(self) -> None:
+        """前端通过 /api/state 的 serverVersion 识别旧工作台进程。"""
+        status, _headers, state = self.running.request("/api/state")
+        self.assertEqual(status, 200)
+        self.assertEqual(state["serverVersion"], workbench.SKILL_VERSION)
+        status, _headers, health = self.running.request("/api/health")
+        self.assertEqual(health["serverVersion"], workbench.SKILL_VERSION)
 
     def test_remove_endpoint_keeps_source_html(self) -> None:
         record = self.running.service.workspace.data["files"][0]

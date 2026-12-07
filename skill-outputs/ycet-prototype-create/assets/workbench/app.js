@@ -2,6 +2,8 @@
   "use strict";
 
   const CHANNEL = "ycet-editor";
+  // 前端版本：与服务端 VERSION 握手，旧进程残留时提示重启工作台。
+  const WORKBENCH_VERSION = "5.1.0";
   const token = new URLSearchParams(location.search).get("token") || "";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -49,7 +51,7 @@
   const els = {
     layout: $("#layout"), sidebar: $("#sidebar"), tree: $("#file-tree"), search: $("#file-search"),
     frame: $("#preview-frame"), shell: $("#preview-shell"), viewport: $("#canvas-viewport"), empty: $("#empty-state"),
-    path: $("#current-path"), project: $("#project-name"), selectMode: $("#select-mode"), clearAnnotations: $("#clear-annotations"),
+    project: $("#project-name"), selectMode: $("#select-mode"), clearAnnotations: $("#clear-annotations"),
     selectedPath: $("#selected-path"), selectedName: $("#selected-name"), zoomValue: $("#zoom-value"), zoomInput: $("#zoom-input"),
     toast: $("#toast"), tooltip: $("#tooltip"), connectionDot: $("#connection-dot"), connectionCopy: $("#connection-copy"),
     inspector: $("#property-card"), propertyCard: $("#property-card"), propertyCardHead: $("#property-card-head"),
@@ -316,7 +318,6 @@
     state.previewMetrics = null;
     els.shell.style.removeProperty("width");
     state.zoom = Number(state.workspace.zoomByFile?.[identifier] || 100);
-    els.path.textContent = file.path;
     els.empty.classList.toggle("hidden", !file.missing);
     els.shell.classList.toggle("hidden", file.missing);
     clearSelectionPanel();
@@ -1039,9 +1040,6 @@
     els.viewport.addEventListener("click", (event) => {
       if (!state.selectMode || !state.selection || event.target.closest("#preview-shell")) return;
       clearCurrentSelection();
-    });
-    els.path.addEventListener("click", () => {
-      if (state.selectMode && state.selection) clearCurrentSelection();
     });
     let panning = false; let last = null;
     els.viewport.addEventListener("mousedown", (event) => {
@@ -1766,11 +1764,27 @@
     if (!hasDraft(state.currentFileId) && fileById(state.currentFileId)) selectFile(state.currentFileId, true);
   }
 
+  // 服务端与前端版本握手：旧工作台进程仍在运行时（Python 代码未更新），这里给出明确提示。
+  function applyConnectionStatus(serviceState) {
+    const serverVersion = serviceState?.serverVersion || "";
+    const mismatched = serverVersion !== WORKBENCH_VERSION;
+    els.connectionDot.classList.toggle("offline", mismatched);
+    els.connectionCopy.textContent = mismatched
+      ? (serverVersion ? `服务端 ${serverVersion}` : "服务端版本过旧")
+      : serviceState?.locked ? "功能五打包中" : "本地工作区";
+    els.connectionCopy.title = mismatched ? "界面与服务端代码版本不一致，请关闭当前工作台后重新打开。" : "";
+    if (mismatched && !state.versionWarned) {
+      state.versionWarned = true;
+      toast(`工作台服务端版本（${serverVersion || "未知"}）与界面（${WORKBENCH_VERSION}）不一致，请关闭后重新打开工作台。`, "warn");
+    }
+    return !mismatched;
+  }
+
   async function poll() {
     if (state.serviceClosed) return;
     try {
       const [workspace, serviceState, requests, results] = await Promise.all([api("/api/workspace"), api("/api/state"), api("/api/requests"), api("/api/results")]);
-      els.connectionDot.classList.remove("offline"); els.connectionCopy.textContent = serviceState.locked ? "功能五打包中" : "本地工作区";
+      applyConnectionStatus(serviceState);
       const currentBefore = fileById(state.currentFileId);
       const previousSha = currentBefore?.sha256;
       for (const file of workspace.files) {
@@ -2006,8 +2020,8 @@
     } else if (message.type === "selection") {
       if (!message.selection) { clearCurrentSelection(); return; }
       populateSelection(message.selection);
-      // 选中即唤起浮动属性卡片；卡片位置跟随选区，不打断画布操作。
-      showPropertyCard(message.selection);
+      // 属性卡片只在点击「属性」按钮后出现；卡片已打开时跟随选区重新定位。
+      if (state.propertyCardOpen) placePropertyCard(message.selection);
     } else if (message.type === "property-request" && message.selection) {
       populateSelection(message.selection);
       showPropertyCard(message.selection);
@@ -2052,7 +2066,8 @@
       });
     });
     try {
-      const [workspace, requests, results] = await Promise.all([api("/api/workspace"), api("/api/requests"), api("/api/results")]);
+      const [workspace, serviceState, requests, results] = await Promise.all([api("/api/workspace"), api("/api/state"), api("/api/requests"), api("/api/results")]);
+      applyConnectionStatus(serviceState);
       state.workspace = workspace;
       state.requests = requests.requests || [];
       state.activeRequest = requests.activeRequest || null;

@@ -30,6 +30,17 @@ from typing import Any
 SCHEMA_VERSION = 1
 HOST = "127.0.0.1"
 SKILL_ROOT = Path(__file__).resolve().parents[1]
+
+
+def package_version() -> str:
+    """读取发布包根目录 VERSION，供前端握手识别旧进程。"""
+    try:
+        return (SKILL_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+SKILL_VERSION = package_version()
 ASSET_ROOT = SKILL_ROOT / "assets" / "workbench"
 ALLOWED_OPERATIONS = {"annotation", "style", "text", "image-replace", "css"}
 ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
@@ -162,7 +173,12 @@ class Workspace:
             stored_path = project_relative.as_posix()
             if is_within(resolved, self.prototype_root):
                 prototype_relative = resolved.relative_to(self.prototype_root).as_posix()
-                automatic_group = prototype_relative.split("/", 1)[0] if "/" in prototype_relative else ""
+                parts = prototype_relative.split("/")
+                if len(parts) >= 3 and parts[0] == "outputs" and parts[1] == "backup":
+                    # 版本备份单独成组（backup/<家族名>），避免与现行原型混在同一组。
+                    automatic_group = "/".join(parts[1:3])
+                else:
+                    automatic_group = parts[0] if len(parts) > 1 else ""
             else:
                 parent = project_relative.parent.as_posix()
                 automatic_group = "" if parent == "." else parent
@@ -818,7 +834,7 @@ def handler_factory(service: WorkbenchService):
                     self._error(403, "实例令牌无效")
                     return
                 if path == "/api/health":
-                    self._send_json({"ok": True, "schemaVersion": SCHEMA_VERSION, "projectRoot": str(service.workspace.project_root), "revision": service.revision})
+                    self._send_json({"ok": True, "schemaVersion": SCHEMA_VERSION, "serverVersion": SKILL_VERSION, "projectRoot": str(service.workspace.project_root), "revision": service.revision})
                 elif path == "/api/workspace":
                     self._send_json(service.workspace.scan())
                 elif path == "/api/fonts":
@@ -833,7 +849,7 @@ def handler_factory(service: WorkbenchService):
                 elif path == "/api/results":
                     self._send_json({"results": list_request_results(service.workspace.project_root)[:20], "revision": service.revision})
                 elif path == "/api/state":
-                    self._send_json({"dirtyFileIds": sorted(service.dirty_file_ids), "staleDraftFileIds": sorted(service.stale_draft_file_ids), "locked": service.paths["lock"].exists(), "revision": service.revision})
+                    self._send_json({"dirtyFileIds": sorted(service.dirty_file_ids), "staleDraftFileIds": sorted(service.stale_draft_file_ids), "locked": service.paths["lock"].exists(), "revision": service.revision, "serverVersion": SKILL_VERSION})
                 elif path.startswith("/api/selected/"):
                     identifier = path.rsplit("/", 1)[-1]
                     selected = service.selected_assets.get(identifier)
