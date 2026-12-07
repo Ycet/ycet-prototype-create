@@ -25,6 +25,12 @@ const {spawn}=require('node:child_process');
   assert(await page.locator('#layout').evaluate(e=>e.classList.contains('sidebar-collapsed')));
   assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-expanded'),'false');
   assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-pressed'),'false');
+  // 悬停边缘的临时展开不算“固定”，按钮不应显示按下态；固定展开后才变蓝。
+  await page.locator('#edge-reveal').hover();
+  await page.waitForFunction(()=>document.querySelector('#collapse-sidebar').getAttribute('aria-expanded')==='true');
+  assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-pressed'),'false','临时展开不算固定');
+  await page.mouse.move(720,620);
+  await page.waitForFunction(()=>document.querySelector('#collapse-sidebar').getAttribute('aria-expanded')==='false',{timeout:3000});
   assert.equal(await page.locator('.inspector').count(),0);
   assert.equal(await page.locator('#send-ai').count(),1);
   // 没有待发送修改时发送按钮置灰，并给出提示。
@@ -38,7 +44,7 @@ const {spawn}=require('node:child_process');
   assert(toolLayout.leftOfSend,`topbar tools should be left of send button: ${JSON.stringify(toolLayout)}`);
   assert(toolLayout.themeBeforeSend,`send button should follow theme toggle: ${JSON.stringify(toolLayout)}`);
   assert(toolLayout.sendBeforeShutdown,`send button should precede shutdown button: ${JSON.stringify(toolLayout)}`);
-  assert.deepEqual(toolLayout.ids,['zoom-out','zoom-value','zoom-in','refresh-preview','clear-modifications','select-mode']);
+  assert.deepEqual(toolLayout.ids,['zoom-out','zoom-value','zoom-in','select-mode','clear-modifications','refresh-preview']);
   assert.equal(await page.locator('#zoom-reset').count(),0,'独立缩放复原按钮已移除');
   assert.equal(await page.locator('#zoom-input').count(),0,'精确缩放输入已移除');
   // 点击缩放百分比即复原到 100%。
@@ -60,6 +66,10 @@ const {spawn}=require('node:child_process');
   assert.equal(await backupGroup.locator('.group-row').getAttribute('data-tooltip'),'backup/prototype-demo');
   const firstBackupName=await backupGroup.locator('.file-row').first().locator('.file-name').textContent();
   assert.equal(await backupGroup.locator('.file-row').first().getAttribute('data-tooltip'),firstBackupName);
+  // 悬停文件行时提示立即出现，不等待防抖时长。
+  await backupGroup.locator('.file-row').first().hover();
+  await page.waitForFunction(name=>{const tip=document.querySelector('#tooltip');return !tip.classList.contains('hidden')&&tip.textContent===name;},firstBackupName,{timeout:1000});
+  checks.push({folderTooltipImmediate:'passed'});
   // 主源文件与备份文件同名，按分组定位 outputs 组内的现行原型。
   await page.locator('.file-group').filter({hasText:'outputs'}).locator('.file-row').filter({hasText:'prototype-demo_v1.html'}).click();
   const preview=page.frameLocator('#preview-frame');await preview.locator('#sample').waitFor();
@@ -83,6 +93,12 @@ const {spawn}=require('node:child_process');
   assert.equal(iframeButtons,2);
   await page.frameLocator('#preview-frame').locator('.ycet-editor-actions .ycet-editor-action').nth(0).click();
   await page.waitForFunction(()=>!document.querySelector('#property-card').classList.contains('hidden'));
+  // 卡片打开时再次点击「属性」按钮收起卡片，再点一次重新打开。
+  await page.frameLocator('#preview-frame').locator('.ycet-editor-actions .ycet-editor-action').nth(0).click();
+  await page.waitForFunction(()=>document.querySelector('#property-card').classList.contains('hidden'));
+  await page.frameLocator('#preview-frame').locator('.ycet-editor-actions .ycet-editor-action').nth(0).click();
+  await page.waitForFunction(()=>!document.querySelector('#property-card').classList.contains('hidden'));
+  checks.push({propertyToggle:'passed'});
   // 卡片悬浮在画布内、不占布局宽度。
   const cardPosition=await page.locator('#property-card').evaluate(e=>getComputedStyle(e).position);
   assert.equal(cardPosition,'fixed');
@@ -170,7 +186,7 @@ const {spawn}=require('node:child_process');
   assert(await page.locator('#property-card').evaluate(e=>e.classList.contains('hidden')));
   assert.equal(fs.readFileSync(source,'utf8'),html);
   assert.deepEqual(errors,[]);
-  const result={checks,floatingCard:true,cardDrag:true,propertyAndAnnotationButtons:true,resetCurrentOnlySelection:true,annotationKept:true,clearModifications:true,sendDisabledByDrafts:true,sidebarPressed:true,hoverTooltip:true,zoomResetByPercent:true,topbarSend:true,notification:true,refreshReconcile:true,hintsDismissible:true,defaults:true,sourceUnchanged:true,pageErrors:errors};
+  const result={checks,floatingCard:true,cardDrag:true,propertyAndAnnotationButtons:true,resetCurrentOnlySelection:true,annotationKept:true,clearModifications:true,sendDisabledByDrafts:true,sidebarPressed:true,hoverTooltip:true,zoomResetByPercent:true,topbarSend:true,notification:true,refreshReconcile:true,hintsDismissible:true,defaults:true,sourceUnchanged:true,propertyToggle:true,sidebarPinnedOnly:true,toolOrderSwapped:true,pageErrors:errors};
   fs.writeFileSync(path.join(output,'property-card-results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
  }finally{if(browser)await browser.close();try{await fetch(url+'/api/shutdown',{method:'POST',headers:{'X-YCET-Token':token,'Content-Type':'application/json'},body:'{}'});}catch{}server.kill('SIGTERM');}
 })().catch(error=>{console.error(error);process.exitCode=1;});

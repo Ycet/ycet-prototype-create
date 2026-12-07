@@ -3,7 +3,7 @@
 
   const CHANNEL = "ycet-editor";
   // 前端版本：与服务端 VERSION 握手，旧进程残留时提示重启工作台。
-  const WORKBENCH_VERSION = "5.1.1";
+  const WORKBENCH_VERSION = "5.1.2";
   const token = new URLSearchParams(location.search).get("token") || "";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -1918,8 +1918,8 @@
         const collapsed = state[collapsedKey] && !state[temporaryKey];
         els.layout.classList.toggle(className, collapsed);
         button.setAttribute("aria-expanded", String(!collapsed));
-        // 固定展开时按下态生效，使边栏固定按钮图标显示为蓝色。
-        button.setAttribute("aria-pressed", String(!collapsed));
+        // 只有“固定展开”时按钮才显示蓝色按下态；悬停边缘的临时展开不算固定。
+        button.setAttribute("aria-pressed", String(!state[collapsedKey]));
         const text = state[temporaryKey] ? `保持${label}展开` : `${collapsed ? "展开" : "折叠"}${label}`;
         button.setAttribute("aria-label", text);
         button.dataset.tooltip = text;
@@ -2017,25 +2017,28 @@
     $("#request-details").addEventListener("click", showRequestDetails);
     $("#save-annotation").addEventListener("click", saveAnnotation); $("#choose-image").addEventListener("click", chooseImage); $("#image-file-input").addEventListener("change", onImageFileSelected);
     let tooltipTimer;
+    const showTooltip = (target, point) => {
+      els.tooltip.textContent = target.dataset.tooltip;
+      els.tooltip.style.left = "0px";
+      els.tooltip.style.top = "0px";
+      els.tooltip.classList.remove("hidden");
+      const rect = els.tooltip.getBoundingClientRect();
+      const gap = 10;
+      const edge = 8;
+      // 靠近视口边缘时反向放置，避免提示被压缩后异常换行。
+      const left = point.x + gap + rect.width <= innerWidth - edge ? point.x + gap : point.x - gap - rect.width;
+      const top = point.y + gap + rect.height <= innerHeight - edge ? point.y + gap : point.y - gap - rect.height;
+      els.tooltip.style.left = `${Math.max(edge, Math.min(innerWidth - edge - rect.width, left))}px`;
+      els.tooltip.style.top = `${Math.max(edge, Math.min(innerHeight - edge - rect.height, top))}px`;
+    };
     document.addEventListener("mousemove", (event) => {
       const target = event.target.closest?.("[data-tooltip]");
       clearTimeout(tooltipTimer);
       if (!target) return els.tooltip.classList.add("hidden");
       const point = { x: event.clientX, y: event.clientY };
-      tooltipTimer = setTimeout(() => {
-        els.tooltip.textContent = target.dataset.tooltip;
-        els.tooltip.style.left = "0px";
-        els.tooltip.style.top = "0px";
-        els.tooltip.classList.remove("hidden");
-        const rect = els.tooltip.getBoundingClientRect();
-        const gap = 10;
-        const edge = 8;
-        // 靠近视口边缘时反向放置，避免提示被压缩后异常换行。
-        const left = point.x + gap + rect.width <= innerWidth - edge ? point.x + gap : point.x - gap - rect.width;
-        const top = point.y + gap + rect.height <= innerHeight - edge ? point.y + gap : point.y - gap - rect.height;
-        els.tooltip.style.left = `${Math.max(edge, Math.min(innerWidth - edge - rect.width, left))}px`;
-        els.tooltip.style.top = `${Math.max(edge, Math.min(innerHeight - edge - rect.height, top))}px`;
-      }, 500);
+      // 文件行与文件夹行悬停后立即展示完整名称；其他按钮保留 500ms 防抖，避免鼠标经过时频繁闪烁。
+      if (target.matches(".file-row, .group-row")) { showTooltip(target, point); return; }
+      tooltipTimer = setTimeout(() => showTooltip(target, point), 500);
     });
     // 点击后立即收起提示气泡：按钮点击后可能立即隐藏（如关闭通知），否则气泡会一直停留。
     document.addEventListener("click", () => { clearTimeout(tooltipTimer); els.tooltip.classList.add("hidden"); });
@@ -2057,8 +2060,11 @@
       // 属性卡片只在点击「属性」按钮后出现；卡片已打开时跟随选区重新定位。
       if (state.propertyCardOpen) placePropertyCard(message.selection);
     } else if (message.type === "property-request" && message.selection) {
+      // 卡片已打开且仍是同一选区时，再次点击「属性」按钮切换为关闭。
+      const reopening = state.propertyCardOpen && state.selection
+        && fingerprintKey(state.selection.fingerprint) === fingerprintKey(message.selection.fingerprint);
       populateSelection(message.selection);
-      showPropertyCard(message.selection);
+      if (reopening) hidePropertyCard(); else showPropertyCard(message.selection);
     } else if (message.type === "annotation-request") openAnnotation(message.selection);
     else if (message.type === "annotation-edit") openAnnotation(null, message.annotation);
     else if (message.type === "annotation-delete") confirmAction("删除批注", "删除当前批注内容？该操作只影响会话草稿。", () => deleteAnnotation(message.annotation));
