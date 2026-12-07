@@ -56,7 +56,7 @@
 | Chrome：运行时 | `test_runtime_v4.cjs` 的 Demo 视口适配断言失败（`{"x":35.7,"y":196,"width":318.6,"height":668}`）；用 v4.2.6 基线副本重跑同样失败，判定为本机既有问题，非本版回归 |
 | 静态检查 | `validate_skill.py`、`git diff --check` 通过 |
 | 发布包 | `skill-outputs/ycet-prototype-create-v5.0.0.skill`：60 个文件，211,240 字节，ZIP 完整性通过，SHA-256 `b69036af2390da99d9b7bb423f6ab79cf926b722c229869e325e8601e65236e8` |
-| 技能发现 | 已安装到 `~/.agents/skills/ycet-prototype-create`（v5.0.0，724K）；安装副本 `validate_skill.py` 通过；旧安装备份在 `/tmp/ycet-skill-backup-4.2.6` |
+| 技能发现 | 已安装到 `~/.agents/skills/ycet-prototype-create`（v5.0.0，724K）；安装副本 `validate_skill.py` 通过；DSH `skill` 工具成功加载 v5.0.0 正文（Base directory 指向安装目录）；旧安装备份在 `/tmp/ycet-skill-backup-4.2.6` |
 
 ## 未覆盖项
 
@@ -64,4 +64,4 @@
 - 未进行 Agent 端到端行为评估，只改写了评估场景；不能声称模型在真实任务中一定按新交互执行。
 - 属性卡片的拖动与通知弹窗未做移动端／触摸专项验证。
 - `test_runtime_v4.cjs` 的既有失败未在本版修复。
-- 源码与发布包已提交本地 Git（提交信息 `[261207] ycet-prototype-create v5.0.0：工作台属性卡片、通知与版本备份登记改造`），附注标签 `v5.0.0` 指向该提交；截至本文档提交未推送 GitHub 远程，推送待用户确认。
+- 源码与发布包已提交本地 Git：`main` 提交 `1df79d6`（`[261207] ycet-prototype-create v5.0.0：工作台属性卡片、通知与版本备份登记改造`），附注标签 `v5.0.0` 指向同一提交；截至本记录提交未推送 GitHub 远程，推送待用户确认。
