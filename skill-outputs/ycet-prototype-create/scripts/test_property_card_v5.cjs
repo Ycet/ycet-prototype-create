@@ -24,23 +24,42 @@ const {spawn}=require('node:child_process');
   // 文件栏默认折叠；顶栏发送按钮存在，旧右侧属性栏已移除。
   assert(await page.locator('#layout').evaluate(e=>e.classList.contains('sidebar-collapsed')));
   assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('.inspector').count(),0);
   assert.equal(await page.locator('#send-ai').count(),1);
+  // 没有待发送修改时发送按钮置灰，并给出提示。
+  assert(await page.locator('#send-ai').isDisabled(),'send button disabled without drafts');
+  assert.equal(await page.locator('#send-ai').getAttribute('data-tooltip'),'当前没有待发送的修改');
   // 交互工具已归入顶栏「发送给 AI」左侧，独立工作台工具条不再存在。
   assert.equal(await page.locator('.workspace-toolbar').count(),0);
   assert.equal(await page.locator('#current-path').count(),0);
-  const toolLayout=await page.evaluate(()=>{const tools=document.querySelector('#topbar-tools');const send=document.querySelector('#send-ai');if(!tools||!send)return null;return{inActions:tools.parentElement.classList.contains('topbar-actions'),leftOfSend:tools.getBoundingClientRect().right<=send.getBoundingClientRect().left+0.5,ids:[...tools.querySelectorAll('button')].map(b=>b.id)};});
+  const toolLayout=await page.evaluate(()=>{const tools=document.querySelector('#topbar-tools');const send=document.querySelector('#send-ai');const theme=document.querySelector('#toggle-theme');const shutdown=document.querySelector('#shutdown-workbench');if(!tools||!send||!theme||!shutdown)return null;return{inActions:tools.parentElement.classList.contains('topbar-actions'),leftOfSend:tools.getBoundingClientRect().right<=send.getBoundingClientRect().left+0.5,themeBeforeSend:theme.nextElementSibling===send,sendBeforeShutdown:send.nextElementSibling===shutdown,ids:[...tools.querySelectorAll('button')].map(b=>b.id)};});
   assert(toolLayout&&toolLayout.inActions,`topbar tools should sit in topbar actions: ${JSON.stringify(toolLayout)}`);
   assert(toolLayout.leftOfSend,`topbar tools should be left of send button: ${JSON.stringify(toolLayout)}`);
-  assert.deepEqual(toolLayout.ids,['zoom-out','zoom-reset','zoom-value','zoom-in','refresh-preview','clear-annotations','select-mode']);
-
+  assert(toolLayout.themeBeforeSend,`send button should follow theme toggle: ${JSON.stringify(toolLayout)}`);
+  assert(toolLayout.sendBeforeShutdown,`send button should precede shutdown button: ${JSON.stringify(toolLayout)}`);
+  assert.deepEqual(toolLayout.ids,['zoom-out','zoom-value','zoom-in','refresh-preview','clear-modifications','select-mode']);
+  assert.equal(await page.locator('#zoom-reset').count(),0,'独立缩放复原按钮已移除');
+  assert.equal(await page.locator('#zoom-input').count(),0,'精确缩放输入已移除');
+  // 点击缩放百分比即复原到 100%。
+  await page.locator('#zoom-in').click();await page.waitForFunction(()=>document.querySelector('#zoom-value').textContent==='110%');
+  await page.locator('#zoom-value').click();await page.waitForFunction(()=>document.querySelector('#zoom-value').textContent==='100%');
+  // 悬停顶栏按钮出现提示气泡，点击后气泡立即收起。
+  await page.locator('#collapse-sidebar').hover();
+  await page.waitForFunction(()=>!document.querySelector('#tooltip').classList.contains('hidden'));
   await page.locator('#collapse-sidebar').click();
+  await page.waitForFunction(()=>document.querySelector('#tooltip').classList.contains('hidden'));
   assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-pressed'),'true','固定展开时按钮显示按下态');
   // backup/ 下的版本存档也要登记到工作台，并单独成组、带“备份”徽标。
   await page.waitForFunction(()=>[...document.querySelectorAll('.file-row')].some(row=>row.textContent.includes('prototype-demo_v1.html')));
   const backupGroup=page.locator('.file-group').filter({hasText:'backup/prototype-demo'});
   assert(await backupGroup.count()===1,'backup group should be registered');
   assert.equal(await backupGroup.locator('.file-row').locator('.source-badge:not(.hidden)').textContent(),'备份');
+  // 文件行与分组行悬停时展示完整名称提示。
+  assert.equal(await backupGroup.locator('.group-row').getAttribute('data-tooltip'),'backup/prototype-demo');
+  const firstBackupName=await backupGroup.locator('.file-row').first().locator('.file-name').textContent();
+  assert.equal(await backupGroup.locator('.file-row').first().getAttribute('data-tooltip'),firstBackupName);
   // 主源文件与备份文件同名，按分组定位 outputs 组内的现行原型。
   await page.locator('.file-group').filter({hasText:'outputs'}).locator('.file-row').filter({hasText:'prototype-demo_v1.html'}).click();
   const preview=page.frameLocator('#preview-frame');await preview.locator('#sample').waitFor();
@@ -97,17 +116,33 @@ const {spawn}=require('node:child_process');
   await page.frameLocator('#preview-frame').locator('.ycet-editor-actions .ycet-editor-action').nth(1).click();
   await page.locator('#annotation-dialog').waitFor();await page.locator('#annotation-copy').fill('标题需要更醒目');await page.locator('#save-annotation').click();
   await page.waitForFunction(()=>!document.querySelector('#annotation-dialog').open);
-  assert.equal(await page.locator('#clear-annotations').isDisabled(),false);
+  assert.equal(await page.locator('#clear-modifications').isDisabled(),false);
   await page.locator('#font-size').fill('32');await page.locator('#font-size').press('Tab');await hasStyle('fontSize','32px');
   await page.locator('#reset-current').click();
   await hasStyle('fontSize','24px');await hasStyle('borderTopLeftRadius','4px');
   assert(await page.locator('#undo-changes').isDisabled());
-  assert.equal(await page.locator('#clear-annotations').isDisabled(),false,'reset keeps annotations');
+  assert.equal(await page.locator('#clear-modifications').isDisabled(),false,'reset keeps annotations');
   checks.push({resetCurrent:'passed',annotationKept:true});
+
+  // 清空修改：清除当前页批注并还原组件属性，按钮与发送按钮回到初始禁用态。
+  await page.locator('#clear-modifications').click();
+  await hasStyle('fontSize','24px');
+  await page.waitForFunction(()=>document.querySelector('#clear-modifications').disabled);
+  assert(await page.locator('#undo-changes').isDisabled(),'undo cleared with modifications');
+  assert(await page.locator('#send-ai').isDisabled(),'send disabled after clearing drafts');
+  assert(await page.locator('#property-card').evaluate(e=>e.classList.contains('hidden')),'card closed after clear modifications');
+  checks.push({clearModifications:'passed',annotationCleared:true,defaultsRestored:true});
+
+  // 清空修改会收起属性卡片；重新选中元素并点“属性”继续后续回归。
+  await preview.locator('#sample').click();
+  await page.waitForFunction(()=>document.querySelector('#selected-name').textContent==='h2#sample');
+  await preview.locator('.ycet-editor-actions .ycet-editor-action').nth(0).click();
+  await page.waitForFunction(()=>!document.querySelector('#property-card').classList.contains('hidden'));
 
   // 顶栏发送：不弹居中变更包，右下角通知浮层可见；取消请求走确认。
   await page.locator('#font-size').fill('30');await page.locator('#font-size').press('Tab');
   await page.waitForFunction(()=>document.querySelector('#undo-changes').disabled===false);
+  assert.equal(await page.locator('#send-ai').isDisabled(),false,'send enabled once drafts exist');
   await page.locator('#send-ai').click();
   await page.waitForFunction(()=>!document.querySelector('#request-status').classList.contains('hidden'));
   assert.equal(await page.locator('#request-dialog').evaluate(e=>e.open),false);
@@ -135,7 +170,7 @@ const {spawn}=require('node:child_process');
   assert(await page.locator('#property-card').evaluate(e=>e.classList.contains('hidden')));
   assert.equal(fs.readFileSync(source,'utf8'),html);
   assert.deepEqual(errors,[]);
-  const result={checks,floatingCard:true,cardDrag:true,propertyAndAnnotationButtons:true,resetCurrentOnlySelection:true,annotationKept:true,topbarSend:true,notification:true,refreshReconcile:true,hintsDismissible:true,defaults:true,sourceUnchanged:true,pageErrors:errors};
+  const result={checks,floatingCard:true,cardDrag:true,propertyAndAnnotationButtons:true,resetCurrentOnlySelection:true,annotationKept:true,clearModifications:true,sendDisabledByDrafts:true,sidebarPressed:true,hoverTooltip:true,zoomResetByPercent:true,topbarSend:true,notification:true,refreshReconcile:true,hintsDismissible:true,defaults:true,sourceUnchanged:true,pageErrors:errors};
   fs.writeFileSync(path.join(output,'property-card-results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
  }finally{if(browser)await browser.close();try{await fetch(url+'/api/shutdown',{method:'POST',headers:{'X-YCET-Token':token,'Content-Type':'application/json'},body:'{}'});}catch{}server.kill('SIGTERM');}
 })().catch(error=>{console.error(error);process.exitCode=1;});

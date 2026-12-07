@@ -37,7 +37,7 @@ const {spawn}=require('node:child_process');
   const clean=async()=>page.waitForFunction(()=>document.querySelector('#undo-changes').disabled);
   const original=await preview.locator('#sample').evaluate(e=>getComputedStyle(e).color);
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
-  assert.equal(await page.locator('#toggle-theme').evaluate(e=>e.nextElementSibling.id),'shutdown-workbench');
+  assert.equal(await page.locator('#toggle-theme').evaluate(e=>e.nextElementSibling.id),'send-ai');
   await openColor();await cancel();await clean();
   await openColor();await change('#ee2233');await hasStyle('color','rgb(238, 34, 51)');await cancel();await hasStyle('color',original);await clean();
   await openColor();await change('#336699');await page.keyboard.press('Escape');await hasStyle('color',original);await clean();

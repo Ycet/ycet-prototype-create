@@ -3,7 +3,7 @@
 
   const CHANNEL = "ycet-editor";
   // 前端版本：与服务端 VERSION 握手，旧进程残留时提示重启工作台。
-  const WORKBENCH_VERSION = "5.1.0";
+  const WORKBENCH_VERSION = "5.1.1";
   const token = new URLSearchParams(location.search).get("token") || "";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -51,8 +51,8 @@
   const els = {
     layout: $("#layout"), sidebar: $("#sidebar"), tree: $("#file-tree"), search: $("#file-search"),
     frame: $("#preview-frame"), shell: $("#preview-shell"), viewport: $("#canvas-viewport"), empty: $("#empty-state"),
-    project: $("#project-name"), selectMode: $("#select-mode"), clearAnnotations: $("#clear-annotations"),
-    selectedPath: $("#selected-path"), selectedName: $("#selected-name"), zoomValue: $("#zoom-value"), zoomInput: $("#zoom-input"),
+    project: $("#project-name"), selectMode: $("#select-mode"), clearModifications: $("#clear-modifications"),
+    selectedPath: $("#selected-path"), selectedName: $("#selected-name"), zoomValue: $("#zoom-value"),
     toast: $("#toast"), tooltip: $("#tooltip"), connectionDot: $("#connection-dot"), connectionCopy: $("#connection-copy"),
     inspector: $("#property-card"), propertyCard: $("#property-card"), propertyCardHead: $("#property-card-head"),
     requestStatus: $("#request-status"), serviceClosed: $("#service-closed"), canvasHints: $("#canvas-hints"),
@@ -117,6 +117,7 @@
   }
 
   async function syncDirtyState() {
+    updateSendState();
     try {
       await api("/api/session/drafts", { dirtyFileIds: dirtyIds() });
     } catch (error) {
@@ -207,6 +208,8 @@
     const row = document.createElement("div");
     row.className = `file-row${file.id === state.currentFileId ? " active" : ""}${hasDraft(file.id) || hasRelatedDraft(file.id) ? " pending" : ""}`;
     row.dataset.fileId = file.id;
+    // 文件名在栏内会被省略号截断，悬停时在鼠标旁显示完整名称。
+    row.dataset.tooltip = file.name;
     const name = document.createElement("span");
     name.className = "file-name";
     name.textContent = file.name;
@@ -257,6 +260,8 @@
     section.dataset.groupId = group.id;
     const row = document.createElement("div");
     row.className = "group-row";
+    // 分组名同样可能被截断，悬停时显示完整文件夹名。
+    row.dataset.tooltip = group.name;
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "group-toggle";
@@ -290,7 +295,7 @@
     const { root, groups } = groupBuckets(files);
     els.tree.replaceChildren(...root.map(fileRow), ...groups.map(groupNode));
     $("#cleanup-missing-files").classList.toggle("hidden", !state.workspace.files.some((file) => file.missing));
-    els.clearAnnotations.disabled = isFileLocked(state.currentFileId) || !(draftFor(state.currentFileId, false)?.annotations.length);
+    els.clearModifications.disabled = isFileLocked(state.currentFileId) || !currentFileHasModifications();
     updateEditingLock();
   }
 
@@ -334,7 +339,7 @@
     els.propertyCard.classList.toggle("request-file-locked", locked);
     $$("input, select, textarea, button", $(".inspector-scroll", els.propertyCard)).forEach((control) => { control.disabled = locked; });
     $("#reset-current").disabled = locked || !currentFileOperations().length;
-    els.clearAnnotations.disabled = locked || !(draftFor(state.currentFileId, false)?.annotations.length);
+    els.clearModifications.disabled = locked || !currentFileHasModifications();
     updateUndoButton();
   }
 
@@ -346,6 +351,39 @@
 
   function currentFileOperations() {
     return currentFileDraftIds().flatMap((identifier) => (draftFor(identifier, false)?.operations || []));
+  }
+
+  // 当前画布页面（含非框架子页面）是否存在批注、属性草稿或可撤回记录。
+  function currentFileHasModifications() {
+    const identifiers = currentFileDraftIds();
+    const hasDraftContent = identifiers.some((identifier) => {
+      const draft = draftFor(identifier, false);
+      return Boolean(draft && (draft.operations.length || draft.annotations.length));
+    });
+    if (hasDraftContent) return true;
+    return state.undoStack.some((batch) => batch.some((entry) => identifiers.includes(entry.fileId)));
+  }
+
+  // 清空修改：移除当前画布页面的全部批注与属性修改，并让组件回到默认状态。
+  function clearCurrentModifications() {
+    if (!requireEditable(state.currentFileId)) return;
+    const identifiers = currentFileDraftIds();
+    identifiers.forEach((identifier) => {
+      const draft = state.drafts.get(identifier);
+      if (!draft) return;
+      draft.operations = [];
+      draft.annotations = [];
+      if (!draft.rootFileIds?.size) state.drafts.delete(identifier);
+    });
+    // 撤回栈中属于本页面的记录同步移除，避免撤回把刚还原的修改再带回来。
+    state.undoStack = state.undoStack.filter((batch) => !batch.some((entry) => identifiers.includes(entry.fileId)));
+    state.staleDrafts.delete(state.currentFileId);
+    state.editingAnnotation = null;
+    state.selection = null;
+    clearSelectionPanel();
+    postPreview("clear-selection");
+    renderTree(); applyDrafts(); syncDirtyState();
+    toast("已清空当前页面的批注，并将本页全部组件属性还原为默认。");
   }
 
   function clearSelectionPanel() {
@@ -1002,7 +1040,6 @@
     const scale = state.zoom / 100;
     clampPan();
     els.zoomValue.textContent = `${state.zoom}%`;
-    els.zoomInput.value = state.zoom;
     els.shell.style.removeProperty("transform");
     // 外框始终固定；缩小时扩展逻辑视口，放大时让内部层可在外框内二维平移。
     els.frame.style.width = scale <= 1 ? `${100 / scale}%` : "100%";
@@ -1023,12 +1060,9 @@
 
   function bindCanvas() {
     $("#zoom-out").addEventListener("click", () => setZoom(state.zoom - 10));
-    $("#zoom-reset").addEventListener("click", () => setZoom(100));
     $("#zoom-in").addEventListener("click", () => setZoom(state.zoom + 10));
-    els.zoomValue.addEventListener("click", () => { els.zoomValue.classList.add("hidden"); els.zoomInput.classList.remove("hidden"); els.zoomInput.select(); });
-    const finishZoom = () => { setZoom(number(els.zoomInput.value, state.zoom)); els.zoomInput.classList.add("hidden"); els.zoomValue.classList.remove("hidden"); };
-    els.zoomInput.addEventListener("change", finishZoom);
-    els.zoomInput.addEventListener("keydown", (event) => { if (event.key === "Enter") finishZoom(); if (event.key === "Escape") { els.zoomInput.classList.add("hidden"); els.zoomValue.classList.remove("hidden"); } });
+    // 点击缩放百分比即复原到 100%；原独立复原按钮与精确输入功能已移除。
+    els.zoomValue.addEventListener("click", () => setZoom(100));
     els.viewport.addEventListener("wheel", (event) => {
       event.preventDefault();
       if (event.ctrlKey) {
@@ -1480,15 +1514,6 @@
     renderTree(); applyDrafts(); syncDirtyState();
   }
 
-  function clearCurrentAnnotations() {
-    if (!requireEditable(state.currentFileId)) return;
-    const draft = draftFor(state.currentFileId, false);
-    if (!draft?.annotations.length) return;
-    draft.annotations = [];
-    state.editingAnnotation = null;
-    renderTree(); applyDrafts(); syncDirtyState();
-    toast("已清空当前 HTML 的全部批注。");
-  }
 
   async function chooseImage() {
     if (!state.selection || state.selection.element.tag !== "img") return toast("请先选择图片元素。", "warn");
@@ -1604,12 +1629,17 @@
       $("#request-cancel").classList.toggle("hidden", request.status !== "pending");
       $("#request-dismiss").classList.toggle("hidden", request.status !== "success");
     }
-    const active = isActiveRequest();
-    const send = $("#send-ai");
-    send.disabled = active;
-    if (active) send.dataset.tooltip = "当前请求完成或中止后才能再次发送";
-    else delete send.dataset.tooltip;
+    updateSendState();
     updateEditingLock();
+  }
+
+  // 发送按钮随草稿状态启停：没有待发送修改时置灰不可点。
+  function updateSendState() {
+    const send = $("#send-ai");
+    const active = isActiveRequest();
+    const pending = dirtyIds().length > 0;
+    send.disabled = active || !pending;
+    send.dataset.tooltip = active ? "当前请求完成或中止后才能再次发送" : pending ? "把当前草稿打包发送给当前会话" : "当前没有待发送的修改";
   }
 
   function applyRequestListing(listing) {
@@ -1888,6 +1918,8 @@
         const collapsed = state[collapsedKey] && !state[temporaryKey];
         els.layout.classList.toggle(className, collapsed);
         button.setAttribute("aria-expanded", String(!collapsed));
+        // 固定展开时按下态生效，使边栏固定按钮图标显示为蓝色。
+        button.setAttribute("aria-pressed", String(!collapsed));
         const text = state[temporaryKey] ? `保持${label}展开` : `${collapsed ? "展开" : "折叠"}${label}`;
         button.setAttribute("aria-label", text);
         button.dataset.tooltip = text;
@@ -1945,7 +1977,7 @@
       toast("预览页面已刷新。");
     });
     els.selectMode.addEventListener("click", () => updateSelectMode(!state.selectMode));
-    els.clearAnnotations.addEventListener("click", clearCurrentAnnotations);
+    els.clearModifications.addEventListener("click", clearCurrentModifications);
     // 标签状态与键盘焦点同步；切换只影响面板，不清空草稿。
     const inspectorTabs = $$(".tabs .tab");
     inspectorTabs.forEach((button, index) => {
@@ -2005,6 +2037,8 @@
         els.tooltip.style.top = `${Math.max(edge, Math.min(innerHeight - edge - rect.height, top))}px`;
       }, 500);
     });
+    // 点击后立即收起提示气泡：按钮点击后可能立即隐藏（如关闭通知），否则气泡会一直停留。
+    document.addEventListener("click", () => { clearTimeout(tooltipTimer); els.tooltip.classList.add("hidden"); });
   }
 
   window.addEventListener("message", (event) => {

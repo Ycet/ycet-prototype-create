@@ -15,18 +15,16 @@
           <div id="topbar-tools" class="topbar-tools" aria-label="预览工具">
             <div class="zoom-controls" aria-label="预览缩放">
               <button id="zoom-out" class="toolbar-icon" type="button" aria-label="缩小"><svg><use href="/assets/icons.svg#minus" /></svg></button>
-              <button id="zoom-reset" class="toolbar-icon" type="button" data-tooltip="复原缩放到 100%" aria-label="复原缩放到 100%"><svg><use href="/assets/icons.svg#refresh-cw" /></svg></button>
-              <button id="zoom-value" class="zoom-value" type="button">100%</button>
-              <input id="zoom-input" class="zoom-input hidden" type="number" min="25" max="200" aria-label="精确缩放百分比" />
+              <button id="zoom-value" class="zoom-value" type="button" data-tooltip="复原缩放到 100%" aria-label="复原缩放到 100%">100%</button>
               <button id="zoom-in" class="toolbar-icon" type="button" aria-label="放大"><svg><use href="/assets/icons.svg#plus" /></svg></button>
             </div>
-            <button id="refresh-preview" class="text-button" type="button" data-tooltip="重新加载预览页面" aria-label="刷新页面"><span>刷新页面</span></button>
-            <button id="clear-annotations" class="toolbar-action" type="button" disabled><svg><use href="/assets/icons.svg#trash" /></svg><span>清空批注</span></button>
+            <button id="refresh-preview" class="toolbar-action" type="button" data-tooltip="重新加载预览页面" aria-label="刷新页面"><svg><use href="/assets/icons.svg#refresh-cw" /></svg><span>刷新页面</span></button>
+            <button id="clear-modifications" class="toolbar-action" type="button" disabled data-tooltip="清空当前页面的批注并还原本页全部属性修改" aria-label="清空修改"><svg><use href="/assets/icons.svg#trash" /></svg><span>清空修改</span></button>
             <button id="select-mode" class="select-button" type="button" aria-label="选择元素"><svg><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择元素</span></button>
           </div>
-          <button id="send-ai" class="primary-button send-ai-button" type="button" data-tooltip="把当前草稿打包发送给当前会话" aria-label="发送给 AI">发送给 AI</button>
           <div class="status"><span id="connection-dot" class="status-dot"></span><span id="connection-copy">本地工作区</span></div>
           <button id="toggle-theme" class="icon-button" type="button" aria-label="切换深色模式" aria-pressed="false" data-tooltip="切换深色模式"><svg><use href="/assets/icons.svg#moon" /></svg></button>
+          <button id="send-ai" class="primary-button send-ai-button" type="button" disabled data-tooltip="当前没有待发送的修改" aria-label="发送给 AI">发送给 AI</button>
           <button id="shutdown-workbench" class="icon-button danger" type="button" data-tooltip="关闭工作台进程" aria-label="关闭工作台进程"><svg><use href="/assets/icons.svg#power" /></svg></button>
         </div>
       </header>
@@ -36,7 +34,7 @@
           <header class="panel-head"><b>文件</b><div class="icon-actions">
             <button id="cleanup-missing-files" class="icon-button danger hidden" type="button" data-tooltip="清理缺失文件的工作区记录" aria-label="清理缺失文件的工作区记录"><svg><use href="/assets/icons.svg#trash" /></svg></button>
             <button id="refresh-files" class="icon-button" type="button" data-tooltip="刷新文件：添加新文件并清理已移除文件" aria-label="刷新项目文件"><svg><use href="/assets/icons.svg#refresh-cw" /></svg></button>
-            <button id="collapse-sidebar" class="icon-button collapse-icon" type="button" aria-label="展开文件栏" aria-expanded="false" aria-controls="sidebar" data-tooltip="展开文件栏"><svg><use href="/assets/icons.svg#sidebar-left" /></svg></button>
+            <button id="collapse-sidebar" class="icon-button collapse-icon" type="button" aria-label="展开文件栏" aria-expanded="false" aria-pressed="false" aria-controls="sidebar" data-tooltip="展开文件栏"><svg><use href="/assets/icons.svg#sidebar-left" /></svg></button>
           </div></header>
           <input id="file-search" class="search" type="search" placeholder="搜索文件" aria-label="搜索文件" />
           <div id="file-tree" class="file-tree"></div>
