@@ -14,10 +14,12 @@
     zoom: 100,
     pan: { x: 0, y: 0 },
     collapsedGroupIds: new Set(),
-    sidebarCollapsed: false,
+    sidebarCollapsed: true,
     temporarySidebar: false,
-    inspectorCollapsed: false,
-    temporaryInspector: false,
+    propertyCardOpen: false,
+    propertyCardPosition: null,
+    propertyCardManual: false,
+    hintDismissed: false,
     theme: "light",
     colorTarget: null,
     editingAnnotation: null,
@@ -50,7 +52,8 @@
     path: $("#current-path"), project: $("#project-name"), selectMode: $("#select-mode"), clearAnnotations: $("#clear-annotations"),
     selectedPath: $("#selected-path"), selectedName: $("#selected-name"), zoomValue: $("#zoom-value"), zoomInput: $("#zoom-input"),
     toast: $("#toast"), tooltip: $("#tooltip"), connectionDot: $("#connection-dot"), connectionCopy: $("#connection-copy"),
-    inspector: $(".inspector"), requestStatus: $("#request-status"), serviceClosed: $("#service-closed"),
+    inspector: $("#property-card"), propertyCard: $("#property-card"), propertyCardHead: $("#property-card-head"),
+    requestStatus: $("#request-status"), serviceClosed: $("#service-closed"), canvasHints: $("#canvas-hints"),
   };
 
   async function api(path, payload) {
@@ -207,8 +210,9 @@
     name.textContent = file.name;
     const source = document.createElement("span");
     source.className = "source-badge";
-    // 离线单文件属于普通项目 HTML，不再额外显示“离线”标签。
-    source.textContent = file.missing ? "缺失" : file.source === "external" ? "外部" : "";
+    // 离线单文件属于普通项目 HTML，不再额外显示“离线”标签；备份与缺失状态优先显示。
+    source.textContent = file.missing ? "缺失" : file.backup ? "备份" : file.source === "external" ? "外部" : "";
+    if (file.backup) source.classList.add("backup-badge");
     if (!source.textContent) source.classList.add("hidden");
     const actions = document.createElement("span");
     actions.className = "file-actions";
@@ -326,11 +330,21 @@
 
   function updateEditingLock() {
     const locked = isFileLocked(state.currentFileId);
-    els.inspector.classList.toggle("request-file-locked", locked);
-    $$("input, select, textarea, button", $(".inspector-scroll", els.inspector)).forEach((control) => { control.disabled = locked; });
-    $("#clear-current").disabled = locked;
+    els.propertyCard.classList.toggle("request-file-locked", locked);
+    $$("input, select, textarea, button", $(".inspector-scroll", els.propertyCard)).forEach((control) => { control.disabled = locked; });
+    $("#reset-current").disabled = locked || !currentFileOperations().length;
     els.clearAnnotations.disabled = locked || !(draftFor(state.currentFileId, false)?.annotations.length);
     updateUndoButton();
+  }
+
+  function currentFileDraftIds() {
+    return [...state.drafts.keys()].filter((identifier) => (
+      identifier === state.currentFileId || state.drafts.get(identifier)?.rootFileIds?.has(state.currentFileId)
+    ));
+  }
+
+  function currentFileOperations() {
+    return currentFileDraftIds().flatMap((identifier) => (draftFor(identifier, false)?.operations || []));
   }
 
   function clearSelectionPanel() {
@@ -350,6 +364,7 @@
     $("#flip-x").classList.remove("pressed");
     $("#flip-y").classList.remove("pressed");
     renderEffects();
+    hidePropertyCard();
   }
 
   function clearCurrentSelection() {
@@ -357,6 +372,116 @@
     state.selection = null;
     clearSelectionPanel();
     postPreview("clear-selection");
+  }
+
+  // ---- 属性浮动卡片：选中组件后出现在组件旁，可拖动、可关闭。 ----
+  function propertyCardVisible() {
+    return state.propertyCardOpen && !els.propertyCard.classList.contains("hidden");
+  }
+
+  function selectionRootRect(selection) {
+    const rect = selection?.rect;
+    if (!rect || !els.frame.clientWidth) return null;
+    const frame = els.frame.getBoundingClientRect();
+    const scale = frame.width / els.frame.clientWidth;
+    return { left: frame.left + rect.x * scale, top: frame.top + rect.y * scale, width: rect.width * scale, height: rect.height * scale };
+  }
+
+  function showPropertyCard(selection) {
+    state.propertyCardOpen = true;
+    state.propertyCardManual = false;
+    state.propertyCardPosition = null;
+    els.propertyCard.classList.remove("hidden");
+    els.propertyCard.setAttribute("aria-hidden", "false");
+    placePropertyCard(selection);
+  }
+
+  function hidePropertyCard() {
+    state.propertyCardOpen = false;
+    state.propertyCardManual = false;
+    state.propertyCardPosition = null;
+    els.propertyCard.classList.add("hidden");
+    els.propertyCard.setAttribute("aria-hidden", "true");
+    els.propertyCard.style.removeProperty("left");
+    els.propertyCard.style.removeProperty("top");
+    els.propertyCard.style.removeProperty("right");
+  }
+
+  // 默认出现在组件右侧；空间不足时放左侧，再不足则回退到画布右上角。
+  function placePropertyCard(selection) {
+    if (state.propertyCardManual && state.propertyCardPosition) return;
+    const gap = 12;
+    const cardWidth = els.propertyCard.offsetWidth || 320;
+    const cardHeight = els.propertyCard.offsetHeight || 420;
+    const rect = selectionRootRect(selection);
+    let left = window.innerWidth - cardWidth - 20;
+    let top = 96;
+    if (rect) {
+      const right = rect.left + rect.width + gap;
+      const leftSide = rect.left - cardWidth - gap;
+      left = right + cardWidth <= window.innerWidth - 12 ? right : (leftSide >= 12 ? leftSide : left);
+      top = rect.top - 44;
+    }
+    left = clamp(left, 12, Math.max(12, window.innerWidth - cardWidth - 12));
+    top = clamp(top, 64, Math.max(64, window.innerHeight - Math.min(cardHeight, window.innerHeight - 76) - 12));
+    els.propertyCard.style.right = "auto";
+    els.propertyCard.style.left = `${Math.round(left)}px`;
+    els.propertyCard.style.top = `${Math.round(top)}px`;
+    state.propertyCardPosition = { left, top };
+  }
+
+  function clampPropertyCardPosition() {
+    const position = state.propertyCardPosition;
+    if (!position) return;
+    const width = els.propertyCard.offsetWidth;
+    const height = els.propertyCard.offsetHeight;
+    const left = Math.max(8, Math.min(Math.max(8, window.innerWidth - width - 8), position.left));
+    const top = Math.max(56, Math.min(Math.max(56, window.innerHeight - height - 8), position.top));
+    state.propertyCardPosition = { left, top };
+    els.propertyCard.style.right = "auto";
+    els.propertyCard.style.left = `${Math.round(left)}px`;
+    els.propertyCard.style.top = `${Math.round(top)}px`;
+  }
+
+  function bindPropertyCardDrag() {
+    const head = els.propertyCardHead;
+    let drag = null;
+    head.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || event.target.closest("button")) return;
+      const rect = els.propertyCard.getBoundingClientRect();
+      drag = { startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top };
+      head.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+    });
+    head.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const width = els.propertyCard.offsetWidth;
+      const height = els.propertyCard.offsetHeight;
+      const left = clamp(drag.left + event.clientX - drag.startX, 8, Math.max(8, window.innerWidth - width - 8));
+      const top = clamp(drag.top + event.clientY - drag.startY, 56, Math.max(56, window.innerHeight - height - 8));
+      els.propertyCard.style.right = "auto";
+      els.propertyCard.style.left = `${Math.round(left)}px`;
+      els.propertyCard.style.top = `${Math.round(top)}px`;
+      state.propertyCardPosition = { left, top };
+      state.propertyCardManual = true;
+    });
+    const endDrag = (event) => {
+      if (!drag) return;
+      drag = null;
+      if (head.hasPointerCapture?.(event.pointerId)) head.releasePointerCapture(event.pointerId);
+    };
+    head.addEventListener("pointerup", endDrag);
+    head.addEventListener("pointercancel", endDrag);
+    window.addEventListener("resize", () => {
+      if (!propertyCardVisible()) return;
+      // 手动摆放后窗口缩小：把卡片重新夹回视口，避免越界。
+      if (state.propertyCardManual && state.propertyCardPosition) clampPropertyCardPosition();
+      else if (state.selection) placePropertyCard(state.selection);
+    });
+    $("#close-property-card").addEventListener("click", () => {
+      hidePropertyCard();
+      clearCurrentSelection();
+    });
   }
 
   function number(value, fallback = 0) {
@@ -1413,22 +1538,31 @@
     $("#image-file-input").value = "";
   }
 
-  async function clearCurrent() {
-    closeAnchoredPopovers();
-    if (!requireEditable(state.currentFileId)) return;
+  // 恢复默认：只清除当前选中组件的样式、内容、图片草稿；批注保留。
+  async function resetCurrent() {
+    if (!state.selection) { toast("请先在预览中选择要恢复默认的组件。", "warn"); return; }
+    if (!requireEditable(state.selection.fileId)) return;
     await flushActiveInput();
-    const affected = [...state.drafts.entries()].filter(([identifier, draft]) => (
-      identifier === state.currentFileId || draft.rootFileIds?.has(state.currentFileId)
-    ));
-    if (!affected.length) return;
-    for (const [identifier, draft] of affected) {
-      draft.operations = [];
-      state.staleDrafts.delete(identifier);
+    const key = fingerprintKey(state.selection.fingerprint);
+    let removed = 0;
+    const removedKeys = new Set();
+    for (const identifier of currentFileDraftIds()) {
+      const draft = draftFor(identifier, false);
+      if (!draft) continue;
+      draft.operations = draft.operations.filter((operation) => {
+        const matches = fingerprintKey(operation.fingerprint) === key;
+        if (matches) { removed += 1; if (operation._key) removedKeys.add(operation._key); }
+        return !matches;
+      });
     }
-    dropUndoForFileIds(affected.map(([identifier]) => identifier));
+    if (!removed) { toast("当前组件没有可以恢复默认的修改。"); return; }
+    // 这些属性的撤销记录已失去目标，一并移除，避免撤回时复活旧修改。
+    state.undoStack = state.undoStack.filter((batch) => !batch.some((entry) => removedKeys.has(entry.key)));
+    updateUndoButton();
+    state.staleDrafts.delete(state.selection.fileId);
     renderTree(); applyDrafts(); syncDirtyState();
     postPreview("refresh-selection");
-    toast("已清空当前 HTML 的样式、内容、图片和 CSS 草稿；批注已保留。" );
+    toast("已将当前组件恢复为默认状态。");
   }
 
   function requestFiles() {
@@ -1460,6 +1594,8 @@
     const request = state.activeRequest || state.requests[0] || null;
     const dismissed = Boolean(request?.status === "success" && state.dismissedRequestIds.has(request.requestId));
     els.requestStatus.classList.toggle("hidden", !request || dismissed);
+    // 通知浮层出现时把居中 toast 上移，避免两者重叠。
+    document.body.classList.toggle("has-notification", Boolean(request && !dismissed));
     if (request) {
       const badge = $("#request-status-badge");
       badge.textContent = REQUEST_STATUS_LABELS[request.status] || request.status;
@@ -1567,9 +1703,9 @@
       state.requestRevision = Number(result.revision || state.requestRevision);
       state.requests = [result.request, ...state.requests.filter((item) => item.requestId !== result.requestId)];
       renderRequestStatus();
-      openRequestDialog(result.request);
+      // 发送结果统一由右下角通知浮层反馈，不再弹出居中 toast 和变更包对话框。
       const copied = await copyInstruction(result.instruction);
-      toast(copied ? "变更包已生成，执行指令已复制。" : "变更包已生成，请手动复制执行指令。", copied ? "" : "warn");
+      if (!copied) toast("执行指令未能自动复制，请在通知浮层点击复制按钮。", "warn");
     } catch (error) { toast(error.message, "error"); }
     finally { renderRequestStatus(); }
   }
@@ -1668,18 +1804,27 @@
     }
   }
 
-  async function refreshProjectFiles(event) {
-    const button = event.currentTarget;
+  async function refreshProjectFiles(button = $("#refresh-files")) {
     const known = new Set(state.workspace.files.map((file) => file.id));
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
     try {
-      const workspace = await api("/api/workspace/sync", { paths: [], restoreHidden: true });
+      // 刷新 = 双向对账：添加磁盘上新增的原型文件，并清理磁盘上已移除的文件记录。
+      const workspace = await api("/api/workspace/sync", { paths: [], restoreHidden: true, pruneMissing: true });
       const added = workspace.files.filter((file) => file.source === "project" && !known.has(file.id));
+      const alive = new Set(workspace.files.map((file) => file.id));
+      const removed = [...known].filter((identifier) => !alive.has(identifier));
+      if (removed.length) {
+        removed.forEach((identifier) => { state.drafts.delete(identifier); state.staleDrafts.delete(identifier); });
+        dropUndoForFileIds(removed);
+      }
       state.workspace = workspace;
       if (!fileById(state.currentFileId)) selectFile(workspace.currentFileId, true);
       else renderTree();
-      toast(added.length ? `已添加 ${added.length} 个新 HTML 文件。` : "项目 HTML 文件已是最新。" );
+      const parts = [];
+      if (added.length) parts.push(`新增 ${added.length} 个`);
+      if (removed.length) parts.push(`清理 ${removed.length} 个已移除`);
+      toast(parts.length ? `文件栏已更新：${parts.join("，")}。` : "项目 HTML 文件已是最新。");
     } catch (error) { toast(error.message, "error"); }
     finally { button.disabled = false; button.removeAttribute("aria-busy"); }
   }
@@ -1697,16 +1842,22 @@
     finally { button.disabled = false; }
   }
 
+  function renderCanvasHints() {
+    els.canvasHints.classList.toggle("hidden", !(state.selectMode && !state.hintDismissed));
+  }
+
   function updateSelectMode(active) {
     state.selectMode = active;
     els.selectMode.classList.toggle("active", active);
     $("span", els.selectMode).textContent = active ? "正在选择" : "选择元素";
+    // 快捷提示只在选择工具开启时出现，可直接关闭。
+    renderCanvasHints();
     postPreview("select-mode", { active });
   }
 
   function bindChrome() {
     $("#shutdown-workbench").addEventListener("click", confirmShutdown);
-    $("#refresh-files").addEventListener("click", refreshProjectFiles);
+    $("#refresh-files").addEventListener("click", () => refreshProjectFiles());
     $("#cleanup-missing-files").addEventListener("click", cleanupMissingFiles);
     $("#refresh-fonts").addEventListener("click", async (event) => {
       const button = event.currentTarget;
@@ -1716,7 +1867,7 @@
       finally { button.disabled = false; }
     });
     els.search.addEventListener("input", renderTree);
-    // 两侧共享折叠规则；默认展开，边缘悬停临时展开，点击固定展开。
+    // 文件栏折叠规则：默认折叠为导轨，边缘悬停临时展开，点击固定展开。
     const bindPanel = (panel, button, edge, collapsedKey, temporaryKey, className, label) => {
       let timer;
       const render = () => {
@@ -1737,7 +1888,6 @@
       };
       button.addEventListener("click", () => {
         clearTimeout(timer);
-        if (panel === els.inspector) closeAnchoredPopovers();
         state[collapsedKey] = !state[collapsedKey];
         state[temporaryKey] = false;
         render();
@@ -1756,7 +1906,7 @@
       render();
     };
     bindPanel(els.sidebar, $("#collapse-sidebar"), $("#edge-reveal"), "sidebarCollapsed", "temporarySidebar", "sidebar-collapsed", "文件栏");
-    bindPanel(els.inspector, $("#collapse-inspector"), $("#edge-reveal-right"), "inspectorCollapsed", "temporaryInspector", "inspector-collapsed", "属性栏");
+    bindPropertyCardDrag();
     $("#toggle-theme").addEventListener("click", () => {
       state.theme = state.theme === "light" ? "dark" : "light";
       document.documentElement.dataset.theme = state.theme;
@@ -1767,7 +1917,7 @@
       $("use", button).setAttribute("href", `/assets/icons.svg#${dark ? "sun" : "moon"}`);
       postPreview("theme", { theme: state.theme });
     });
-    $("#refresh-preview").addEventListener("click", () => {
+    $("#refresh-preview").addEventListener("click", async () => {
       if (state.staleDrafts.has(state.currentFileId)) {
         state.drafts.delete(state.currentFileId);
         state.staleDrafts.delete(state.currentFileId);
@@ -1775,7 +1925,10 @@
         syncDirtyState();
         toast("源文件已刷新；该文件基于旧摘要的草稿已丢弃，请重新编辑。", "warn");
       }
-      selectFile(state.currentFileId, true);
+      // 刷新页面 = 以磁盘为准同步文件栏（新增/删除）并重新加载当前预览。
+      await refreshProjectFiles();
+      if (state.currentFileId) selectFile(state.currentFileId, true);
+      toast("预览页面已刷新。");
     });
     els.selectMode.addEventListener("click", () => updateSelectMode(!state.selectMode));
     els.clearAnnotations.addEventListener("click", clearCurrentAnnotations);
@@ -1799,7 +1952,9 @@
         inspectorTabs[target].focus();
       });
     });
-    $("#undo-changes").addEventListener("click", undoLast); $("#clear-current").addEventListener("click", clearCurrent);
+    $("#undo-changes").addEventListener("click", undoLast);
+    $("#reset-current").addEventListener("click", resetCurrent);
+    $("#canvas-hint-dismiss").addEventListener("click", () => { state.hintDismissed = true; renderCanvasHints(); });
     $("#send-ai").addEventListener("click", sendRequest);
     $("#copy-instruction").addEventListener("click", async () => {
       const copyTask = copyInstruction();
@@ -1849,7 +2004,13 @@
       state.previewMetrics = message.metrics;
       resizePreviewShell(message.metrics);
     } else if (message.type === "selection") {
+      if (!message.selection) { clearCurrentSelection(); return; }
       populateSelection(message.selection);
+      // 选中即唤起浮动属性卡片；卡片位置跟随选区，不打断画布操作。
+      showPropertyCard(message.selection);
+    } else if (message.type === "property-request" && message.selection) {
+      populateSelection(message.selection);
+      showPropertyCard(message.selection);
     } else if (message.type === "annotation-request") openAnnotation(message.selection);
     else if (message.type === "annotation-edit") openAnnotation(null, message.annotation);
     else if (message.type === "annotation-delete") confirmAction("删除批注", "删除当前批注内容？该操作只影响会话草稿。", () => deleteAnnotation(message.annotation));

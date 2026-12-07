@@ -13,6 +13,8 @@
   let hoverBox = null;
   let selectionBox = null;
   let nameBadge = null;
+  let actionBar = null;
+  let propertyButton = null;
   let annotateButton = null;
   let annotations = [];
   let canvasPanning = false;
@@ -227,7 +229,14 @@
       .ycet-editor-hover{border:1.5px solid #4f8cff;background:rgba(79,140,255,.08)}
       .ycet-editor-selected{border:2px solid #16a34a;background:rgba(22,163,74,.06)}
       .ycet-editor-name{padding:4px 6px;border-radius:4px;color:#fff;background:#4f8cff;white-space:nowrap}
-      .ycet-editor-annotate{padding:5px 9px;border:0;border-radius:5px;color:#fff;background:#4f8cff;box-shadow:0 4px 16px rgba(0,0,0,.2);pointer-events:auto;cursor:pointer}
+      .ycet-editor-actions{display:flex;gap:2px;padding:3px;border:1px solid #dbe4f0;border-radius:8px;background:#fff;box-shadow:0 8px 24px rgba(16,32,51,.18);pointer-events:auto}
+      .ycet-editor-actions[hidden]{display:none}
+      .ycet-editor-action{display:flex;align-items:center;gap:5px;height:28px;padding:0 9px;border:0;border-radius:5px;color:#31577f;background:transparent;font:12px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+      .ycet-editor-action:hover{color:#2563eb;background:#eff6ff}
+      .ycet-editor-action svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+      .ycet-editor-overlay[data-ycet-editor-theme="dark"] .ycet-editor-actions{background:#202b3c;border-color:#3b4a60;box-shadow:0 8px 24px #0006}
+      .ycet-editor-overlay[data-ycet-editor-theme="dark"] .ycet-editor-action{color:#cbd8ed}
+      .ycet-editor-overlay[data-ycet-editor-theme="dark"] .ycet-editor-action:hover{color:#a4c5ff;background:#344767}
       .ycet-editor-marker{display:grid;width:24px;height:24px;place-items:center;border:2px solid #fff;border-radius:50%;color:#fff;background:#4f8cff;box-shadow:0 3px 12px rgba(0,0,0,.25);font-weight:700;pointer-events:auto;cursor:pointer}
       .ycet-editor-note{display:none;position:fixed;width:240px;padding:9px;border:1px solid #dbeafe;border-radius:6px;color:#102033;background:#fff;box-shadow:0 12px 30px rgba(16,32,51,.18);white-space:normal}
       .ycet-editor-note-actions{display:flex;gap:6px;margin-top:8px}
@@ -242,14 +251,27 @@
     hoverBox = overlay("ycet-editor-hover");
     selectionBox = overlay("ycet-editor-selected");
     nameBadge = overlay("ycet-editor-name");
+    // 选中元素后在页面内直接显示操作条：属性（唤起工作台浮动属性卡片）+ 批注。
+    actionBar = document.createElement("div");
+    actionBar.className = "ycet-editor-overlay ycet-editor-actions";
+    actionBar.dataset.ycetEditorTheme = editorTheme;
+    propertyButton = document.createElement("button");
+    propertyButton.type = "button";
+    propertyButton.className = "ycet-editor-action";
+    propertyButton.title = "打开属性卡片";
+    propertyButton.innerHTML = '<svg aria-hidden="true"><use href="/assets/icons.svg#settings"></use></svg><span>属性</span>';
+    propertyButton.addEventListener("click", () => {
+      if (selected) emit("property-request", { selection: selectionPayload(selected) });
+    });
     annotateButton = document.createElement("button");
     annotateButton.type = "button";
-    annotateButton.className = "ycet-editor-overlay ycet-editor-annotate";
-    annotateButton.dataset.ycetEditorTheme = editorTheme;
-    annotateButton.textContent = "批注";
+    annotateButton.className = "ycet-editor-action";
+    annotateButton.title = "添加批注";
+    annotateButton.innerHTML = '<svg aria-hidden="true"><use href="/assets/icons.svg#pencil"></use></svg><span>批注</span>';
     annotateButton.addEventListener("click", () => selected && emit("annotation-request", { selection: selectionPayload(selected) }));
-    document.documentElement.appendChild(annotateButton);
-    [hoverBox, selectionBox, nameBadge, annotateButton].forEach((node) => { node.hidden = true; });
+    actionBar.append(propertyButton, annotateButton);
+    document.documentElement.appendChild(actionBar);
+    [hoverBox, selectionBox, nameBadge, actionBar].forEach((node) => { node.hidden = true; });
   }
 
   function place(node, rect, extra = {}) {
@@ -281,30 +303,31 @@
     const rect = rootCoordinates(element);
     if (!rect) {
       selectionBox.hidden = true;
-      annotateButton.hidden = true;
+      actionBar.hidden = true;
       return;
     }
     place(selectionBox, rect);
-    if (annotations.some((annotation) => findElement(annotation) === element)) {
-      annotateButton.hidden = true;
-      return;
-    }
-    place(annotateButton, rect, { width: "auto", height: "auto", left: "0px", top: "0px", visibility: "hidden" });
-    const buttonRect = annotateButton.getBoundingClientRect();
+    // 已有批注的元素不再重复显示批注按钮，属性入口保留。
+    annotateButton.hidden = annotations.some((annotation) => findElement(annotation) === element);
+    actionBar.hidden = false;
+    actionBar.style.visibility = "hidden";
+    actionBar.style.left = "0px";
+    actionBar.style.top = "0px";
+    const barRect = actionBar.getBoundingClientRect();
     const gap = 6;
-    const alignedRight = rect.left + rect.width - buttonRect.width;
+    const alignedRight = Math.max(0, rect.left + rect.width - barRect.width);
     const candidates = [
-      { left: alignedRight, top: rect.top - buttonRect.height - gap },
+      { left: alignedRight, top: rect.top - barRect.height - gap },
       { left: alignedRight, top: rect.top + rect.height + gap },
     ];
     const position = candidates.find((item) => (
       item.left >= 0 && item.top >= 0
-      && item.left + buttonRect.width <= window.innerWidth
-      && item.top + buttonRect.height <= window.innerHeight
+      && item.left + barRect.width <= window.innerWidth
+      && item.top + barRect.height <= window.innerHeight
     )) || candidates[0];
-    Object.assign(annotateButton.style, {
-      left: `${Math.max(0, Math.min(window.innerWidth - buttonRect.width, position.left))}px`,
-      top: `${Math.max(0, Math.min(window.innerHeight - buttonRect.height, position.top))}px`,
+    Object.assign(actionBar.style, {
+      left: `${Math.max(0, Math.min(window.innerWidth - barRect.width, position.left))}px`,
+      top: `${Math.max(0, Math.min(window.innerHeight - barRect.height, position.top))}px`,
       visibility: "visible",
     });
   }
@@ -336,7 +359,7 @@
       if (selectMode && selected?.isConnected) drawSelection(selected);
       else if (selectionBox) {
         selectionBox.hidden = true;
-        annotateButton.hidden = true;
+        actionBar.hidden = true;
       }
       renderAnnotations(annotations);
     });
@@ -632,7 +655,7 @@
         hoverBox.hidden = true;
         nameBadge.hidden = true;
         selectionBox.hidden = true;
-        annotateButton.hidden = true;
+        actionBar.hidden = true;
       }
     } else if (message.type === "clear-selection") {
       selected = null;
@@ -641,7 +664,7 @@
         hoverBox.hidden = true;
         nameBadge.hidden = true;
         selectionBox.hidden = true;
-        annotateButton.hidden = true;
+        actionBar.hidden = true;
       }
     } else if (message.type === "apply") {
       applyOperations(message.operations);

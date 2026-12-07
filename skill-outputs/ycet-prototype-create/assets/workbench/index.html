@@ -11,19 +11,20 @@
       <header class="topbar glass">
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>Prototype Studio</strong><span id="project-name" class="mono muted">正在连接...</span></div>
         <div class="topbar-actions">
+          <button id="send-ai" class="primary-button send-ai-button" type="button" data-tooltip="把当前草稿打包发送给当前会话" aria-label="发送给 AI">发送给 AI</button>
           <div class="status"><span id="connection-dot" class="status-dot"></span><span id="connection-copy">本地工作区</span></div>
           <button id="toggle-theme" class="icon-button" type="button" aria-label="切换深色模式" aria-pressed="false" data-tooltip="切换深色模式"><svg><use href="/assets/icons.svg#moon" /></svg></button>
           <button id="shutdown-workbench" class="icon-button danger" type="button" data-tooltip="关闭工作台进程" aria-label="关闭工作台进程"><svg><use href="/assets/icons.svg#power" /></svg></button>
         </div>
       </header>
 
-      <section id="layout" class="layout">
+      <section id="layout" class="layout sidebar-collapsed">
         <aside id="sidebar" class="sidebar glass" aria-label="文件列表">
           <header class="panel-head"><b>文件</b><div class="icon-actions">
-            <button id="refresh-files" class="icon-button" type="button" data-tooltip="刷新项目文件" aria-label="刷新项目文件"><svg><use href="/assets/icons.svg#refresh-cw" /></svg></button>
-            <button id="collapse-sidebar" class="icon-button collapse-icon" type="button" aria-label="折叠文件栏" aria-expanded="true" aria-controls="sidebar" data-tooltip="折叠文件栏"><svg><use href="/assets/icons.svg#sidebar-left" /></svg></button>
+            <button id="cleanup-missing-files" class="icon-button danger hidden" type="button" data-tooltip="清理缺失文件的工作区记录" aria-label="清理缺失文件的工作区记录"><svg><use href="/assets/icons.svg#trash" /></svg></button>
+            <button id="refresh-files" class="icon-button" type="button" data-tooltip="刷新文件：添加新文件并清理已移除文件" aria-label="刷新项目文件"><svg><use href="/assets/icons.svg#refresh-cw" /></svg></button>
+            <button id="collapse-sidebar" class="icon-button collapse-icon" type="button" aria-label="展开文件栏" aria-expanded="false" aria-controls="sidebar" data-tooltip="展开文件栏"><svg><use href="/assets/icons.svg#sidebar-left" /></svg></button>
           </div></header>
-          <button id="cleanup-missing-files" class="secondary-button cleanup-files hidden" type="button"><svg><use href="/assets/icons.svg#trash" /></svg>清理缺失的文件</button>
           <input id="file-search" class="search" type="search" placeholder="搜索文件" aria-label="搜索文件" />
           <div id="file-tree" class="file-tree"></div>
         </aside>
@@ -38,28 +39,35 @@
               <input id="zoom-input" class="zoom-input hidden" type="number" min="25" max="200" aria-label="精确缩放百分比" />
               <button id="zoom-in" class="toolbar-icon" type="button" aria-label="放大"><svg><use href="/assets/icons.svg#plus" /></svg></button>
             </div>
-            <div class="toolbar-end"><button id="refresh-preview" class="toolbar-icon" type="button" data-tooltip="刷新预览" aria-label="刷新预览"><svg><use href="/assets/icons.svg#refresh-cw" /></svg></button><button id="clear-annotations" class="toolbar-action" type="button" disabled><svg><use href="/assets/icons.svg#trash" /></svg>清空批注</button><button id="select-mode" class="select-button" type="button"><svg><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择元素</span></button></div>
+            <div class="toolbar-end"><button id="refresh-preview" class="text-button" type="button" data-tooltip="重新加载预览页面" aria-label="刷新页面">刷新页面</button><button id="clear-annotations" class="toolbar-action" type="button" disabled><svg><use href="/assets/icons.svg#trash" /></svg>清空批注</button><button id="select-mode" class="select-button" type="button"><svg><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择元素</span></button></div>
           </header>
           <div id="canvas-viewport" class="canvas-viewport">
             <div id="canvas-board" class="canvas-board">
               <div id="preview-shell" class="preview-shell"><iframe id="preview-frame" title="HTML 页面预览" scrolling="yes"></iframe></div>
             </div>
             <div id="empty-state" class="empty-state hidden"><b>工作区还没有 HTML</b><span>生成原型 HTML 后，点击左侧刷新按钮加入工作区。</span></div>
-            <div id="canvas-hints" class="canvas-hints" role="note" aria-label="画布操作提示">
-              <span class="canvas-hint"><svg aria-hidden="true"><use href="/assets/icons.svg#mouse" /></svg><span><kbd>Ctrl</kbd> + 鼠标滚轮：缩放 HTML</span></span>
-              <span class="canvas-hint"><svg aria-hidden="true"><use href="/assets/icons.svg#move" /></svg><span>放大后鼠标中键：拖动 HTML</span></span>
+            <div id="canvas-hints" class="canvas-hints hidden" role="note" aria-live="polite">
+              <span class="canvas-hint"><svg aria-hidden="true"><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择工具已开启：点击页面元素查看属性，<kbd>Esc</kbd> 退出</span></span>
+              <button id="canvas-hint-dismiss" class="canvas-hint-dismiss" type="button" aria-label="关闭提示">关闭</button>
             </div>
           </div>
         </section>
+      </section>
 
-        <aside id="inspector" class="inspector glass" aria-label="属性编辑器">
-          <header class="panel-head inspector-head"><b>属性</b><button id="collapse-inspector" class="icon-button" type="button" aria-label="折叠属性栏" aria-expanded="true" aria-controls="inspector" data-tooltip="折叠属性栏"><svg><use href="/assets/icons.svg#sidebar-right" /></svg></button></header>
-          <header class="primary-actions"><button id="send-ai" class="primary-button" type="button">发送给 AI</button><button id="undo-changes" class="secondary-button" type="button" disabled data-tooltip="撤销上一步样式修改" aria-label="撤销上一步样式修改"><svg><use href="/assets/icons.svg#undo" /></svg><span>撤回</span></button><button id="clear-current" class="secondary-button" type="button" data-tooltip="清空当前文件的修改，保留批注">清空修改</button></header>
-          <section id="request-status" class="request-status hidden" aria-live="polite">
-            <div class="request-status-copy"><span id="request-status-badge" class="request-badge">待交给 Agent</span><code id="request-status-id"></code><small id="request-status-note"></small></div>
-            <div class="request-status-actions"><button id="request-copy" class="icon-button" type="button" data-tooltip="再次复制执行指令" aria-label="再次复制执行指令"><svg><use href="/assets/icons.svg#copy" /></svg></button><button id="request-cancel" class="icon-button danger" type="button" data-tooltip="取消待处理请求" aria-label="取消待处理请求"><svg><use href="/assets/icons.svg#x" /></svg></button><button id="request-dismiss" class="icon-button hidden" type="button" data-tooltip="关闭处理成功消息" aria-label="关闭处理成功消息"><svg><use href="/assets/icons.svg#x" /></svg></button><button id="request-details" class="secondary-button" type="button">查看详情</button></div>
-          </section>
+      <div id="edge-reveal" class="edge-reveal" aria-hidden="true"></div>
 
+      <!-- 属性编辑浮动卡片：选中组件后出现在组件旁，可拖动位置。 -->
+      <section id="property-card" class="property-card hidden" aria-label="属性编辑卡片">
+        <header id="property-card-head" class="property-card-head" data-tooltip="按住拖动移动卡片">
+          <span class="property-card-grip" aria-hidden="true"></span>
+          <b>属性</b>
+          <div class="property-card-actions">
+            <button id="undo-changes" class="text-button" type="button" disabled data-tooltip="撤销上一步样式修改" aria-label="撤销上一步样式修改"><svg><use href="/assets/icons.svg#undo" /></svg><span>撤回</span></button>
+            <button id="reset-current" class="text-button" type="button" data-tooltip="把当前组件的属性修改全部恢复为默认" aria-label="恢复默认">恢复默认</button>
+            <button id="close-property-card" class="icon-button" type="button" data-tooltip="关闭属性卡片" aria-label="关闭属性卡片"><svg><use href="/assets/icons.svg#x" /></svg></button>
+          </div>
+        </header>
+        <div class="property-card-body">
           <section class="selection-summary"><div class="selection-heading"><svg aria-hidden="true"><use href="/assets/icons.svg#mouse-pointer" /></svg><b id="selected-name">选择预览中的组件</b></div><span id="selected-path" class="mono muted">尚未选择元素</span></section>
           <nav class="tabs" aria-label="属性分类" role="tablist"><button id="tab-design" class="tab active" data-tab="design" type="button" role="tab" aria-selected="true" aria-controls="panel-design">设计</button><button id="tab-content" class="tab" data-tab="content" type="button" role="tab" aria-selected="false" aria-controls="panel-content" tabindex="-1">内容</button></nav>
 
@@ -76,11 +84,14 @@
 
             <section id="panel-content" class="tab-panel hidden" data-panel="content" role="tabpanel" aria-labelledby="tab-content"><section class="content-section"><h3>文本内容</h3><div id="text-fields" class="text-fields"><p class="muted">选择包含文本的元素后显示。</p></div></section><section class="content-section"><h3>图片</h3><p id="image-status" class="muted">选择本地图片作为待替换资源；发送前仅用于预览。</p><input id="image-file-input" class="hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" aria-label="选择本地图片"><button id="choose-image" class="secondary-button wide" type="button"><svg><use href="/assets/icons.svg#image" /></svg>选择替换图片</button><img id="image-preview" class="image-preview hidden" alt="待替换图片预览" /></section></section>
           </div>
-        </aside>
+        </div>
       </section>
-      <div id="edge-reveal" class="edge-reveal" aria-hidden="true"></div>
-      <div id="edge-reveal-right" class="edge-reveal edge-reveal-right" aria-hidden="true"></div>
     </main>
+
+    <section id="request-status" class="notification-popover hidden" aria-live="polite" aria-label="请求处理通知">
+      <div class="notification-copy"><span id="request-status-badge" class="request-badge">待交给 Agent</span><code id="request-status-id"></code><small id="request-status-note"></small></div>
+      <div class="notification-actions"><button id="request-copy" class="icon-button" type="button" data-tooltip="再次复制执行指令" aria-label="再次复制执行指令"><svg><use href="/assets/icons.svg#copy" /></svg></button><button id="request-cancel" class="icon-button danger" type="button" data-tooltip="取消待处理请求" aria-label="取消待处理请求"><svg><use href="/assets/icons.svg#x" /></svg></button><button id="request-dismiss" class="icon-button hidden" type="button" data-tooltip="关闭处理成功消息" aria-label="关闭处理成功消息"><svg><use href="/assets/icons.svg#x" /></svg></button><button id="request-details" class="secondary-button" type="button">查看详情</button></div>
+    </section>
 
     <dialog aria-labelledby="confirm-title" id="confirm-dialog"><form method="dialog"><h2 id="confirm-title">确认操作</h2><p id="confirm-copy"></p><footer><button value="cancel" class="secondary-button">取消</button><button id="confirm-action" value="default" class="danger-button">确认</button></footer></form></dialog>
     <dialog aria-labelledby="annotation-title" id="annotation-dialog"><form method="dialog"><h2 id="annotation-title">添加批注</h2><label>修改要求<textarea id="annotation-copy" rows="4" placeholder="输入对当前元素的修改想法"></textarea></label><footer><button value="cancel" class="secondary-button">取消</button><button id="save-annotation" value="default" class="primary-button">保存批注</button></footer></form></dialog>

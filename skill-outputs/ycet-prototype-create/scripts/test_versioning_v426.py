@@ -98,7 +98,7 @@ class NamingTests(unittest.TestCase):
 
 
 class WorkbenchScanTests(unittest.TestCase):
-    def test_backup_files_are_not_registered(self):
+    def test_backup_files_are_registered_with_flag(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
             outputs = project / 'prototype/outputs'
@@ -108,9 +108,34 @@ class WorkbenchScanTests(unittest.TestCase):
             self.assertTrue(is_output_backup(outputs / 'backup/prototype-pages/prototype-pages.html', project / 'prototype'))
             self.assertFalse(is_output_backup(outputs / 'prototype-pages_v1.html', project / 'prototype'))
             workspace = Workspace(project)
-            names = {item['name'] for item in workspace.data['files']}
-            self.assertIn('prototype-pages_v1.html', names)
-            self.assertNotIn('prototype-pages.html', names)
+            records = {item['name']: item for item in workspace.data['files']}
+            # v5.0.0：outputs/backup/ 中的版本存档同样登记到工作区，并带 backup 标记。
+            self.assertIn('prototype-pages_v1.html', records)
+            self.assertIn('prototype-pages.html', records)
+            self.assertFalse(records['prototype-pages_v1.html']['backup'])
+            self.assertTrue(records['prototype-pages.html']['backup'])
+
+    def test_refresh_prunes_deleted_project_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            outputs = project / 'prototype/outputs'
+            outputs.mkdir(parents=True)
+            kept = outputs / 'prototype-pages_v1.html'
+            removed = outputs / 'prototype-demo_v1.html'
+            kept.write_text('<!doctype html><html lang="zh-CN"><body><p>保留</p></body></html>')
+            removed.write_text('<!doctype html><html lang="zh-CN"><body><p>删除</p></body></html>')
+            workspace = Workspace(project)
+            self.assertIn(removed.name, {item['name'] for item in workspace.data['files']})
+            removed.unlink()
+            # 默认扫描保留缺失登记，供用户显式清理。
+            workspace.scan()
+            self.assertIn(removed.name, {item['name'] for item in workspace.data['files']})
+            # 刷新页面时以磁盘为准：新增文件登记，已删除文件记录移除。
+            payload = workspace.scan(prune_missing=True)
+            names = {item['name'] for item in payload['files']}
+            self.assertIn(kept.name, names)
+            self.assertNotIn(removed.name, names)
+            self.assertEqual(1, len(payload['prunedFileIds']))
 
 
 if __name__ == '__main__':

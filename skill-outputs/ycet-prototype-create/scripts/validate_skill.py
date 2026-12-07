@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v4 文档、框架与源代码一致性检查。"""
+"""v5 文档、框架与源代码一致性检查。"""
 import ast,json,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -8,7 +8,7 @@ def main():
     required=['docs/presentation-design.md','scripts/presentation.py','assets/presentation.css','scripts/shell_theme.py','assets/shell-theme.css','scripts/prototype_syntax.py','docs/workbench-request.md','docs/workbench-maintenance.md','docs/prototype-validation.md','assets/nonframe.css','VERSION','SKILL.md','agents/openai.yaml','docs/function-1-requirements.md','docs/function-2-ui-direction.md','docs/function-3-prototype-production.md','docs/function-4-existing-prototype-edit.md','docs/function-5-workbench.md','docs/shared-change-policy.md','docs/shared-prototype-standards.md','docs/shared-ui-authenticity.md','scripts/copy_audit.py','docs/shared-workbench-protocol.md','docs/prototype-types.md','scripts/build_prototype.py','scripts/prototype_document.py','scripts/prototype_guard.py','scripts/test_versioning_v426.py']
     for name in required:
         if not (ROOT/name).is_file():errors.append('缺少 '+name)
-    if (ROOT/'VERSION').read_text().strip()!='4.2.6':errors.append('版本不匹配')
+    if (ROOT/'VERSION').read_text().strip()!='5.0.0':errors.append('版本不匹配')
     version=(ROOT/'VERSION').read_text().strip()
     if ('v'+version) not in (ROOT/'SKILL.md').read_text():errors.append('入口版本不匹配')
     if "'skillVersion':'"+version+"'" not in (ROOT/'scripts/build_prototype.py').read_text():errors.append('元数据版本不匹配')
@@ -33,7 +33,19 @@ def main():
         if '修改后运行 prototype_guard.py' in text or '重新运行同一守卫' in text:errors.append('残留无条件修改验收 '+name)
     build=(ROOT/'scripts/build_prototype.py').read_text()
     if "_v1.html" not in build or 'archive_versions' not in build:errors.append('构建器缺少 _v1 命名或版本归档实现')
-    if 'is_output_backup' not in (ROOT/'scripts/prototype_workbench.py').read_text():errors.append('工作台缺少 backup 排除实现')
+    workbench=(ROOT/'scripts/prototype_workbench.py').read_text()
+    if 'is_output_backup' not in workbench:errors.append('工作台缺少 backup 判定实现')
+    # v5.0.0：备份也登记并带 backup 标记；刷新支持双向对账
+    if '"backup": is_output_backup' not in workbench:errors.append('工作台缺少 backup 登记标记')
+    if 'prune_missing' not in workbench:errors.append('工作台刷新缺少双向对账实现')
+    card=(ROOT/'assets/workbench/index.html').read_text()
+    for marker in ['id="property-card"','id="send-ai"','id="refresh-preview"','id="reset-current"']:
+        if marker not in card:errors.append('工作台缺少 5.0.0 界面元素 '+marker)
+    if 'id="collapse-inspector"' in card or 'class="inspector"' in card:errors.append('工作台仍保留右侧属性栏')
+    js=(ROOT/'assets/workbench/app.js').read_text()
+    if 'showPropertyCard' not in js or 'resetCurrent' not in js:errors.append('工作台缺少属性卡片或恢复默认实现')
+    runtime=(ROOT/'assets/workbench/preview-runtime.js').read_text()
+    if 'property-request' not in runtime:errors.append('预览运行时缺少属性请求事件')
     for name in ['docs/shared-change-policy.md','docs/shared-prototype-standards.md','docs/function-3-prototype-production.md','docs/function-5-workbench.md']:
         if 'backup' not in (ROOT/name).read_text():errors.append('缺少版本备份规则 '+name)
     entry=(ROOT/'SKILL.md').read_text()
@@ -55,6 +67,6 @@ def main():
         for copy in ['交互演示','静态原型 ·','选择页面浏览原型','页面中的操作保留演示状态','ycet-nav-hint','ycet-card-description']:
             if copy in text:errors.append('残留演示性文案或样式 '+name+'：'+copy)
     for error in errors:print('[FAIL]',error)
-    if not errors:print('[OK] v4 文档／代码／框架一致性检查')
+    if not errors:print('[OK] v5 文档／代码／框架一致性检查')
     return bool(errors)
 if __name__=='__main__':sys.exit(main())

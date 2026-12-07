@@ -58,14 +58,14 @@ CSS、JS、图片、srcset、SVG、图标、字体均内联；网络 URL 仅可�
 
 仅首次生成或用户明确要求此项验收时：复制单个 HTML 到含中文和空格的空目录，以 file:// 并断网逐页验证。修改完成即结束，不追加该步骤。机械检查不代表浏览器验收，更不能代表手机真机结果。
 
-## 文件命名与版本备份（v4.2.6）
+## 文件命名与版本备份（v4.2.6 起，v5.0.0 起登记备份）
 
 - 四种产物的文件名固定为 `<类型基名>_vN.html`：`prototype-pages_v1.html`、`prototype-demo_v1.html`、`prototype-nonframe_v1.html`、`design-direction_v1.html`。首次生成即 v1，不保留无版本号基名。
 - 每个文件族独立编号；从旧文件新建迭代取该族最大号加一，不填历史缺口；设计方向独立编号；nonframe 与旧 prototype-mobile 版本号无关。
 - 只有新增迭代文件（iterate）会升级版本。新版本写入成功后，同族旧版本原样移动到 `prototype/outputs/backup/<类型基名>/`（如 `backup/prototype-pages/`），`outputs/` 根目录只保留最高版本。移动失败时保留旧文件和警告，不回滚已写入的新版本。
 - overwrite 与工作台原文件修改保持原文件名与版本，不产生备份移动。
 - 旧命名兼容：无后缀基名视为 v1，`-vN` 视为第 N 版；迭代时按同一族计算下一版本，旧文件随归档移动到 backup。不要批量重命名存量项目。
-- 工作台扫描忽略 `prototype/outputs/backup/`，备份不会作为现行原型显示；外部只读来源、工作台上传草稿与备份目录都不进入 outputs 根目录。
+- 工作台登记 `prototype/outputs/backup/` 中的版本备份并标注“备份”，备份不参与同族版本计算与迭代取号；外部只读来源与工作台上传草稿都不进入 outputs 根目录。
 
 ## 页面文案（v4.2.5）
 
@@ -78,7 +78,7 @@ CSS、JS、图片、srcset、SVG、图标、字体均内联；网络 URL 仅可�
 
 ## 无框架构建与修改用途
 
-C 使用 type=nonframe，必须指定有效 productPort；frameId 可省略，残留值会提示并忽略。支持 ios/iphone/android/mobile-h5/h5/wechat-mini-program、ipad/tablet、web/desktop/desktop-app/windows/macos 等 Manifest routing 端口。未知端口先澄清。元数据 frame=null，skillVersion=4.2.6，schemaVersion 仍为 1。
+C 使用 type=nonframe，必须指定有效 productPort；frameId 可省略，残留值会提示并忽略。支持 ios/iphone/android/mobile-h5/h5/wechat-mini-program、ipad/tablet、web/desktop/desktop-app/windows/macos 等 Manifest routing 端口。未知端口先澄清。元数据 frame=null，skillVersion=5.0.0，schemaVersion 仍为 1。
 
 页面可选 layout=document（默认，自然长页面）或 app（占满视口，内部滚动）。app 的直接子节点 data-ycet-scroll 自动占据剩余高度，固定头尾为其兄弟节点；嵌套布局自行提供 min-width/min-height:0 和滚动区域。page CSS 不得把根重新固定为设备尺寸。图片按比例适宽；热区坐标跟随同一图片容器。
 

@@ -69,7 +69,7 @@ def is_within(path: Path, root: Path) -> bool:
 
 
 def is_output_backup(path: Path, prototype_root: Path) -> bool:
-    """outputs/backup/ 中是版本备份，不登记为现行原型。"""
+    """判断是否位于 outputs/backup/：版本备份同样登记到工作区，只是打上备份标记。"""
     try:
         parts = path.resolve().relative_to(prototype_root.resolve()).parts
     except ValueError:
@@ -151,7 +151,6 @@ class Workspace:
             for path in self.prototype_root.rglob("*.html")
             if is_within(path, self.project_root)
             and not any(part in IGNORED_PROJECT_HTML_DIRS for part in path.relative_to(self.project_root).parts)
-            and not is_output_backup(path, self.prototype_root)
         ]
         return sorted({path.resolve() for path in candidates}, key=lambda item: item.name.casefold())
 
@@ -201,6 +200,8 @@ class Workspace:
                 "name": resolved.name,
                 "kind": kind,
                 "automaticGroup": automatic_group,
+                # outputs/backup/ 下的版本存档也正常登记，前端据此显示“备份”标记。
+                "backup": is_output_backup(resolved, self.prototype_root),
                 "missing": not resolved.is_file(),
             }
         )
@@ -218,7 +219,12 @@ class Workspace:
         raw = Path(record["path"])
         return (self.project_root / raw).resolve() if record["source"] == "project" else raw.resolve()
 
-    def scan(self, explicit: list[Path] | None = None, restore_hidden: bool = False) -> dict[str, Any]:
+    def scan(
+        self,
+        explicit: list[Path] | None = None,
+        restore_hidden: bool = False,
+        prune_missing: bool = False,
+    ) -> dict[str, Any]:
         with self._lock:
             before = json.dumps(self.data, ensure_ascii=False, sort_keys=True)
             existing = {item["id"]: item for item in self.data.get("files", [])}
@@ -232,14 +238,17 @@ class Workspace:
                     hidden.discard(stored)
                 discovered.append(self._record(path, "project", existing.get(file_id(path))))
 
-            # 已登记但后来丢失的项目文件继续显示为“缺失”，直到用户主动移出工作区。
+            # 已登记但后来丢失的项目文件默认继续显示为“缺失”，直到用户主动清理；
+            # 用户点“刷新页面”时（prune_missing）则以磁盘为准，直接丢弃已删除文件的记录。
+            previous_ids = set(existing)
             discovered_ids = {item["id"] for item in discovered}
-            for previous in existing.values():
-                if not is_within(self.record_path(previous), self.prototype_root):
-                    continue
-                if previous.get("source") != "project" or previous["id"] in discovered_ids or previous.get("path") in hidden:
-                    continue
-                discovered.append(self._record(self.record_path(previous), "project", previous))
+            if not prune_missing:
+                for previous in existing.values():
+                    if not is_within(self.record_path(previous), self.project_root):
+                        continue
+                    if previous.get("source") != "project" or previous["id"] in discovered_ids or previous.get("path") in hidden:
+                        continue
+                    discovered.append(self._record(self.record_path(previous), "project", previous))
 
             for path in explicit or []:
                 resolved = path.resolve()
@@ -262,12 +271,22 @@ class Workspace:
             self.data["files"] = discovered
             self.data["hiddenProjectPaths"] = sorted(hidden)
             ids = {item["id"] for item in discovered}
+            # 刷新对账时把磁盘上已删除文件相关的缩放记录一并清掉，避免脏数据累积。
+            pruned_ids = sorted(previous_ids - ids) if prune_missing else []
+            if pruned_ids:
+                self.data["zoomByFile"] = {
+                    identifier: zoom
+                    for identifier, zoom in self.data.get("zoomByFile", {}).items()
+                    if identifier not in set(pruned_ids)
+                }
             if self.data.get("currentFileId") not in ids:
                 self.data["currentFileId"] = discovered[0]["id"] if discovered else None
             after = json.dumps(self.data, ensure_ascii=False, sort_keys=True)
             if before != after or not self.paths["workspace"].is_file():
                 self.save()
-            return self.public()
+            payload = self.public()
+            payload["prunedFileIds"] = pruned_ids
+            return payload
 
     def public(self) -> dict[str, Any]:
         payload = json.loads(json.dumps(self.data))
@@ -845,7 +864,18 @@ def handler_factory(service: WorkbenchService):
                 if parsed.path == "/api/workspace/sync":
                     paths = [Path(item) for item in payload.get("paths", [])]
                     # 仅用户点击刷新时恢复此前从工作台移除、但磁盘仍存在的项目 HTML。
-                    self._send_json(service.workspace.scan(paths, restore_hidden=payload.get("restoreHidden") is True))
+                    workspace = service.workspace.scan(
+                        paths,
+                        restore_hidden=payload.get("restoreHidden") is True,
+                        # 刷新页面时以磁盘为准：同步新增文件，并移除磁盘上已不存在的文件记录。
+                        prune_missing=payload.get("pruneMissing") is True,
+                    )
+                    pruned = set(workspace.get("prunedFileIds", []))
+                    if pruned:
+                        service.dirty_file_ids.difference_update(pruned)
+                        service.stale_draft_file_ids.difference_update(pruned)
+                        service.bump()
+                    self._send_json(workspace)
                 elif parsed.path == "/api/workspace/cleanup-missing":
                     cleaned = service.workspace.cleanup_missing()
                     removed = set(cleaned["removedFileIds"])

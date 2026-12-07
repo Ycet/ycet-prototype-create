@@ -5,7 +5,7 @@
 
 把产品想法变成可独立分享的 HTML 原型，并通过本地工作台预览和修改。
 
-[![Version](https://img.shields.io/badge/version-v4.2.6-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
+[![Version](https://img.shields.io/badge/version-v5.0.0-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
 [![Agent Skill](https://img.shields.io/badge/type-Agent%20Skill-0f766e)](skill-outputs/ycet-prototype-create/SKILL.md)
 [![License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
@@ -137,7 +137,8 @@ skill-outputs/
 │   ├── VERSION
 │   ├── docs/
 │   └── scripts/
-└── ycet-prototype-create-v4.2.6.skill # 打包发布物
+├── ycet-prototype-create-v5.0.0.skill # 打包发布物
+└── ycet-prototype-create-v5.0.0-validation.md # 本版验证记录
 ~~~
 
 用户任务执行时，项目内的 prototype/ 目录用于保存需求、素材和所有原型输出。
@@ -164,7 +165,7 @@ node scripts/test_workbench_v4.cjs <empty-test-directory>
 发布前可生成发布审计报告：
 
 ~~~bash
-python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v4.2.6.skill
+python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v5.0.0.skill
 ~~~
 
 ## 文档
@@ -185,4 +186,4 @@ python scripts/release_audit.py --output <output-directory>/ycet-prototype-creat
 
 原型修改完成并保存后直接结束，默认不追加静态守卫、浏览器检查或局部／全量回归。仅用户明确要求测试时执行指定范围。工作台保留必要请求收尾；首次生成和 Skill 开发使用各自的验收要求。页面文案真实性审查属于制作步骤，不作为修改后的追加验收。
 
-执行约定见 [原型验证边界](skill-outputs/ycet-prototype-create/docs/prototype-validation.md)。[v4.2.6 验证记录](skill-outputs/ycet-prototype-create-v4.2.6-validation.md)说明了本版文件命名、版本备份与旧命名兼容的验证范围；历史方案位于 [v4.1.0 归档](docs/spec/v4.1.0/优化执行方案.md)。
+执行约定见 [原型验证边界](skill-outputs/ycet-prototype-create/docs/prototype-validation.md)。[v5.0.0 验证记录](skill-outputs/ycet-prototype-create-v5.0.0-validation.md)说明了工作台属性卡片、消息弹窗、文件栏默认折叠与版本备份登记的验证范围；历史方案位于 [v4.1.0 归档](docs/spec/v4.1.0/优化执行方案.md)。
