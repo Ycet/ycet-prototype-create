@@ -46,9 +46,14 @@
               <div id="preview-shell" class="preview-shell"><iframe id="preview-frame" title="HTML 页面预览" scrolling="yes"></iframe></div>
             </div>
             <div id="empty-state" class="empty-state hidden"><b>工作区还没有 HTML</b><span>生成原型 HTML 后，点击左侧刷新按钮加入工作区。</span></div>
-            <div id="canvas-hints" class="canvas-hints hidden" role="note" aria-live="polite">
-              <span class="canvas-hint"><svg aria-hidden="true"><use href="/assets/icons.svg#mouse-pointer" /></svg><span>选择工具已开启：点击页面元素后，点「属性」查看或「批注」添加，<kbd>Esc</kbd> 退出</span></span>
-              <button id="canvas-hint-dismiss" class="canvas-hint-dismiss" type="button" aria-label="关闭提示">关闭</button>
+            <div id="canvas-hint" class="canvas-hint hidden">
+              <button id="canvas-hint-icon" class="canvas-hint-icon" type="button" aria-label="画布操作说明" aria-describedby="canvas-hint-popover"><svg aria-hidden="true"><use href="/assets/icons.svg#mouse" /></svg></button>
+              <div id="canvas-hint-popover" class="canvas-hint-popover" role="note" aria-live="polite">
+                <b>画布操作</b>
+                <span><kbd>Ctrl</kbd> + 鼠标滚轮：缩放 HTML</span>
+                <span>放大后鼠标中键：拖动 HTML</span>
+                <span>选择工具开启：点击元素后点「属性」或「批注」，<kbd>Esc</kbd> 退出</span>
+              </div>
             </div>
           </div>
         </section>
@@ -85,6 +90,18 @@
             <section id="panel-content" class="tab-panel hidden" data-panel="content" role="tabpanel" aria-labelledby="tab-content"><section class="content-section"><h3>文本内容</h3><div id="text-fields" class="text-fields"><p class="muted">选择包含文本的元素后显示。</p></div></section><section class="content-section"><h3>图片</h3><p id="image-status" class="muted">选择本地图片作为待替换资源；发送前仅用于预览。</p><input id="image-file-input" class="hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" aria-label="选择本地图片"><button id="choose-image" class="secondary-button wide" type="button"><svg><use href="/assets/icons.svg#image" /></svg>选择替换图片</button><img id="image-preview" class="image-preview hidden" alt="待替换图片预览" /></section></section>
           </div>
         </div>
+      </section>
+
+      <section id="annotation-composer" class="annotation-composer hidden" role="dialog" aria-labelledby="annotation-composer-title" aria-hidden="true">
+        <header class="annotation-composer-head">
+          <b id="annotation-composer-title">添加批注</b>
+          <button id="close-annotation-composer" class="icon-button" type="button" data-tooltip="关闭批注输入" aria-label="关闭批注输入"><svg><use href="/assets/icons.svg#x" /></svg></button>
+        </header>
+        <textarea id="annotation-composer-copy" rows="3" placeholder="输入对当前元素的修改想法" aria-label="批注内容"></textarea>
+        <footer class="annotation-composer-actions">
+          <button id="cancel-annotation-composer" class="secondary-button" type="button">取消</button>
+          <button id="confirm-annotation-composer" class="primary-button" type="button">确认</button>
+        </footer>
       </section>
     </main>
 

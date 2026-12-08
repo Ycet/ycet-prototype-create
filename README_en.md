@@ -5,7 +5,7 @@
 
 Turn product ideas into standalone HTML prototypes, then preview and edit them in a local workbench.
 
-[![Version](https://img.shields.io/badge/version-v5.1.2-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
+[![Version](https://img.shields.io/badge/version-v5.1.3-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
 [![Agent Skill](https://img.shields.io/badge/type-Agent%20Skill-0f766e)](skill-outputs/ycet-prototype-create/SKILL.md)
 [![License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
@@ -137,8 +137,8 @@ skill-outputs/
 │   ├── VERSION
 │   ├── docs/
 │   └── scripts/
-├── ycet-prototype-create-v5.1.2.skill # Packaged release artifact
-└── ycet-prototype-create-v5.1.2-validation.md # Validation record for this release
+├── ycet-prototype-create-v5.1.3.skill # Packaged release artifact
+└── ycet-prototype-create-v5.1.3-validation.md # Validation record for this release
 ~~~
 
 During a user task, the project-level prototype/ directory stores requirements, assets, and every prototype output.
@@ -165,7 +165,7 @@ node scripts/test_workbench_v4.cjs <empty-test-directory>
 Generate a release audit report before publishing:
 
 ~~~bash
-python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v5.1.2.skill
+python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v5.1.3.skill
 ~~~
 
 ## Documentation
@@ -186,4 +186,4 @@ This project is licensed under the [MIT License](LICENSE).
 
 C supports mobile and desktop products using the actual browser viewport, with normal scrolling for long content. After saving requested prototype edits, finish the task without automatic static checks, browser acceptance or regression tests. Run tests only when explicitly requested. Workbench transaction completion remains required. Initial generation and Skill development retain their own validation requirements. Reviewing page copy for authenticity is part of production, not an extra acceptance step after edits.
 
-See the [validation boundaries](skill-outputs/ycet-prototype-create/docs/prototype-validation.md) and the [v5.1.2 validation record](skill-outputs/ycet-prototype-create-v5.1.2-validation.md), which covers the sidebar pinned-state rule, toggling the property card by clicking its button again, topbar button order and immediate file-tree tooltips. The [v4.1.0 plan](docs/spec/v4.1.0/优化执行方案.md) remains available as an archive.
+See the [validation boundaries](skill-outputs/ycet-prototype-create/docs/prototype-validation.md) and the [v5.1.3 validation record](skill-outputs/ycet-prototype-create-v5.1.3-validation.md), which covers the floating annotation composer, the canvas help icon and the floating-layer positioning fix. The [v4.1.0 plan](docs/spec/v4.1.0/优化执行方案.md) remains available as an archive.

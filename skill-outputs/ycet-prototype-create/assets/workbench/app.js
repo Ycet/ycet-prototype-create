@@ -3,7 +3,7 @@
 
   const CHANNEL = "ycet-editor";
   // 前端版本：与服务端 VERSION 握手，旧进程残留时提示重启工作台。
-  const WORKBENCH_VERSION = "5.1.2";
+  const WORKBENCH_VERSION = "5.1.3";
   const token = new URLSearchParams(location.search).get("token") || "";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -21,7 +21,6 @@
     propertyCardOpen: false,
     propertyCardPosition: null,
     propertyCardManual: false,
-    hintDismissed: false,
     theme: "light",
     colorTarget: null,
     editingAnnotation: null,
@@ -55,7 +54,8 @@
     selectedPath: $("#selected-path"), selectedName: $("#selected-name"), zoomValue: $("#zoom-value"),
     toast: $("#toast"), tooltip: $("#tooltip"), connectionDot: $("#connection-dot"), connectionCopy: $("#connection-copy"),
     inspector: $("#property-card"), propertyCard: $("#property-card"), propertyCardHead: $("#property-card-head"),
-    requestStatus: $("#request-status"), serviceClosed: $("#service-closed"), canvasHints: $("#canvas-hints"),
+    requestStatus: $("#request-status"), serviceClosed: $("#service-closed"), canvasHint: $("#canvas-hint"),
+    annotationComposer: $("#annotation-composer"), annotationComposerCopy: $("#annotation-composer-copy"),
   };
 
   async function api(path, payload) {
@@ -314,6 +314,7 @@
       state.currentFileId = null;
       els.empty.classList.remove("hidden");
       els.shell.classList.add("hidden");
+      renderCanvasHints();
       return;
     }
     if (!force && state.currentFileId === identifier) return;
@@ -331,6 +332,7 @@
     if (!file.missing) els.frame.src = `/preview/${encodeURIComponent(identifier)}/?token=${encodeURIComponent(token)}&v=${Date.now()}`;
     renderTree();
     updateEditingLock();
+    renderCanvasHints();
     persistPreferences();
   }
 
@@ -388,6 +390,7 @@
 
   function clearSelectionPanel() {
     closeAnchoredPopovers();
+    hideAnnotationComposer();
     state.transform = { rotation: 0, flipX: 1, flipY: 1 };
     state.effects = [];
     state.effectBase = { boxShadow: "", filter: "", backdropFilter: "" };
@@ -419,7 +422,8 @@
   }
 
   function selectionRootRect(selection) {
-    const rect = selection?.rect;
+    // 运行时上报的选区尺寸位于 element.rect；兼容旧结构（selection.rect）。
+    const rect = selection?.element?.rect || selection?.rect;
     if (!rect || !els.frame.clientWidth) return null;
     const frame = els.frame.getBoundingClientRect();
     const scale = frame.width / els.frame.clientWidth;
@@ -430,6 +434,7 @@
     state.propertyCardOpen = true;
     state.propertyCardManual = false;
     state.propertyCardPosition = null;
+    hideAnnotationComposer();
     els.propertyCard.classList.remove("hidden");
     els.propertyCard.setAttribute("aria-hidden", "false");
     placePropertyCard(selection);
@@ -1479,6 +1484,65 @@
     });
   }
 
+  // 点击预览内「批注」按钮后，直接在选中元素旁打开输入框；确认写入草稿，取消关闭。
+  function annotationComposerVisible() {
+    return !els.annotationComposer.classList.contains("hidden");
+  }
+
+  function showAnnotationComposer(selection) {
+    state.selection = selection || state.selection;
+    if (!state.selection || !requireEditable(state.selection.fileId)) return;
+    // 批注输入框与属性卡片互斥，避免两个浮层同时遮挡画布。
+    hidePropertyCard();
+    els.annotationComposer.classList.remove("hidden");
+    els.annotationComposer.setAttribute("aria-hidden", "false");
+    els.annotationComposerCopy.value = "";
+    placeAnnotationComposer(state.selection);
+    setTimeout(() => els.annotationComposerCopy.focus(), 0);
+  }
+
+  function hideAnnotationComposer() {
+    if (!els.annotationComposer) return;
+    els.annotationComposer.classList.add("hidden");
+    els.annotationComposer.setAttribute("aria-hidden", "true");
+    els.annotationComposer.style.removeProperty("left");
+    els.annotationComposer.style.removeProperty("top");
+  }
+
+  // 优先出现在元素下方，空间不足时移到上方，再不足则回退到画布右下角，始终限制在视口内。
+  function placeAnnotationComposer(selection) {
+    const gap = 10;
+    const width = els.annotationComposer.offsetWidth || 300;
+    const height = els.annotationComposer.offsetHeight || 150;
+    const rect = selectionRootRect(selection);
+    let left = window.innerWidth - width - 20;
+    let top = window.innerHeight - height - 20;
+    if (rect) {
+      const below = rect.top + rect.height + gap;
+      const above = rect.top - height - gap;
+      top = below + height <= window.innerHeight - 12 ? below : (above >= 12 ? above : top);
+      left = rect.left;
+    }
+    left = Math.max(12, Math.min(left, Math.max(12, window.innerWidth - width - 12)));
+    top = Math.max(12, Math.min(top, Math.max(12, window.innerHeight - height - 12)));
+    els.annotationComposer.style.left = `${Math.round(left)}px`;
+    els.annotationComposer.style.top = `${Math.round(top)}px`;
+  }
+
+  function confirmAnnotationComposer() {
+    const selection = state.selection;
+    if (!selection || !requireEditable(selection.fileId)) return;
+    const text = els.annotationComposerCopy.value.trim();
+    if (!text) return toast("请先输入批注内容。", "warn");
+    const identifier = selection.fileId;
+    const draft = draftFor(identifier);
+    if (selection.rootFileId && selection.rootFileId !== identifier) draft.rootFileIds.add(selection.rootFileId);
+    draft.annotations.push({ type: "annotation", id: crypto.randomUUID(), fileId: identifier, fingerprint: selection.fingerprint, text });
+    hideAnnotationComposer();
+    renderTree(); applyDrafts(); syncDirtyState();
+    toast("批注已添加。");
+  }
+
   function openAnnotation(selection, annotation = null) {
     state.selection = selection || state.selection;
     if (!state.selection || !requireEditable(annotation?.fileId || state.selection.fileId)) return;
@@ -1886,15 +1950,17 @@
     finally { button.disabled = false; }
   }
 
+  // 画布右下角常驻半透明鼠标图标；有可预览文件时显示，空工作区或文件缺失时隐藏。
   function renderCanvasHints() {
-    els.canvasHints.classList.toggle("hidden", !(state.selectMode && !state.hintDismissed));
+    const file = fileById(state.currentFileId);
+    els.canvasHint.classList.toggle("hidden", !file || file.missing);
   }
 
   function updateSelectMode(active) {
     state.selectMode = active;
     els.selectMode.classList.toggle("active", active);
     $("span", els.selectMode).textContent = active ? "正在选择" : "选择元素";
-    // 快捷提示只在选择工具开启时出现，可直接关闭。
+    if (!active) hideAnnotationComposer();
     renderCanvasHints();
     postPreview("select-mode", { active });
   }
@@ -2000,7 +2066,6 @@
     });
     $("#undo-changes").addEventListener("click", undoLast);
     $("#reset-current").addEventListener("click", resetCurrent);
-    $("#canvas-hint-dismiss").addEventListener("click", () => { state.hintDismissed = true; renderCanvasHints(); });
     $("#send-ai").addEventListener("click", sendRequest);
     $("#copy-instruction").addEventListener("click", async () => {
       const copyTask = copyInstruction();
@@ -2016,6 +2081,13 @@
     $("#request-dismiss").addEventListener("click", dismissRequestStatus);
     $("#request-details").addEventListener("click", showRequestDetails);
     $("#save-annotation").addEventListener("click", saveAnnotation); $("#choose-image").addEventListener("click", chooseImage); $("#image-file-input").addEventListener("change", onImageFileSelected);
+    $("#confirm-annotation-composer").addEventListener("click", confirmAnnotationComposer);
+    $("#cancel-annotation-composer").addEventListener("click", hideAnnotationComposer);
+    $("#close-annotation-composer").addEventListener("click", hideAnnotationComposer);
+    els.annotationComposerCopy.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { event.stopPropagation(); hideAnnotationComposer(); }
+      else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); confirmAnnotationComposer(); }
+    });
     let tooltipTimer;
     const showTooltip = (target, point) => {
       els.tooltip.textContent = target.dataset.tooltip;
@@ -2065,8 +2137,10 @@
         && fingerprintKey(state.selection.fingerprint) === fingerprintKey(message.selection.fingerprint);
       populateSelection(message.selection);
       if (reopening) hidePropertyCard(); else showPropertyCard(message.selection);
-    } else if (message.type === "annotation-request") openAnnotation(message.selection);
-    else if (message.type === "annotation-edit") openAnnotation(null, message.annotation);
+    } else if (message.type === "annotation-request" && message.selection) {
+      populateSelection(message.selection);
+      showAnnotationComposer(message.selection);
+    } else if (message.type === "annotation-edit") openAnnotation(null, message.annotation);
     else if (message.type === "annotation-delete") confirmAction("删除批注", "删除当前批注内容？该操作只影响会话草稿。", () => deleteAnnotation(message.annotation));
     else if (message.type === "canvas-wheel") {
       const point = previewPointToPage(message.point);

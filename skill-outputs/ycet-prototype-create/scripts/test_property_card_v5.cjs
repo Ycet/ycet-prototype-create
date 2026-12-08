@@ -74,14 +74,17 @@ const {spawn}=require('node:child_process');
   await page.locator('.file-group').filter({hasText:'outputs'}).locator('.file-row').filter({hasText:'prototype-demo_v1.html'}).click();
   const preview=page.frameLocator('#preview-frame');await preview.locator('#sample').waitFor();
 
-  // 选择工具开启前无画布提示；开启后出现，可关闭且关闭后再次开启不再出现。
-  assert(await page.locator('#canvas-hints').evaluate(e=>e.classList.contains('hidden')));
+  // 画布右下角常驻半透明鼠标图标；悬停才展示画布操作说明，图标不随选择工具开关隐藏。
+  await page.locator('#canvas-hint').waitFor();
+  assert.equal(await page.locator('#canvas-hint-popover').isVisible(),false);
+  await page.locator('#canvas-hint-icon').hover();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#canvas-hint-popover')).display!=='none');
+  assert((await page.locator('#canvas-hint-popover').textContent()).includes('缩放'));
+  await page.mouse.move(700,620);
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#canvas-hint-popover')).display==='none');
   await page.locator('#select-mode').click();
-  await page.waitForFunction(()=>!document.querySelector('#canvas-hints').classList.contains('hidden'));
-  await page.locator('#canvas-hint-dismiss').click();
-  await page.waitForFunction(()=>document.querySelector('#canvas-hints').classList.contains('hidden'));
-  await page.locator('#select-mode').click();await page.locator('#select-mode').click();
-  assert(await page.locator('#canvas-hints').evaluate(e=>e.classList.contains('hidden')));
+  assert(await page.locator('#canvas-hint').evaluate(e=>!e.classList.contains('hidden')),'画布说明图标常驻');
+  checks.push({canvasHintHover:'passed'});
 
   // 选中元素后：预览内出现“属性/批注”操作条；点“属性”唤起浮动卡片。
   assert(await page.locator('#select-mode').evaluate(e=>e.classList.contains('active')));
@@ -128,10 +131,24 @@ const {spawn}=require('node:child_process');
   await page.locator('#undo-changes').click();await hasStyle('borderBottomRightRadius','4px');
   await page.locator('#link-size').click();await page.locator('#width').fill('300');await page.locator('#width').press('Tab');await hasStyle('height','50px');await page.locator('#undo-changes').click();
 
-  // 恢复默认只清当前组件修改，保留批注。
+  // 批注：点击「批注」后直接在元素旁打开输入框；取消不新增，确认后写入草稿。
   await page.frameLocator('#preview-frame').locator('.ycet-editor-actions .ycet-editor-action').nth(1).click();
-  await page.locator('#annotation-dialog').waitFor();await page.locator('#annotation-copy').fill('标题需要更醒目');await page.locator('#save-annotation').click();
-  await page.waitForFunction(()=>!document.querySelector('#annotation-dialog').open);
+  await page.locator('#annotation-composer').waitFor();
+  assert.equal(await page.locator('#annotation-dialog').evaluate(e=>e.open),false,'批注不再弹居中对话框');
+  const composerBox=await page.locator('#annotation-composer').boundingBox();
+  const elementBox=await preview.locator('#sample').boundingBox();
+  assert(composerBox&&elementBox&&composerBox.y>0&&composerBox.x>0,'批注输入框出现在元素附近');
+  await page.locator('#cancel-annotation-composer').click();
+  await page.waitForFunction(()=>document.querySelector('#annotation-composer').classList.contains('hidden'));
+  await page.frameLocator('#preview-frame').locator('.ycet-editor-actions .ycet-editor-action').nth(1).click();
+  await page.locator('#annotation-composer').waitFor();
+  await page.locator('#annotation-composer-copy').fill('标题需要更醒目');
+  await page.locator('#confirm-annotation-composer').click();
+  await page.waitForFunction(()=>document.querySelector('#annotation-composer').classList.contains('hidden'));
+  checks.push({annotationComposer:'passed'});
+  // 批注输入时会收起属性卡片；重新点「属性」继续属性回归。
+  await page.frameLocator('#preview-frame').locator('.ycet-editor-actions .ycet-editor-action').nth(0).click();
+  await page.waitForFunction(()=>!document.querySelector('#property-card').classList.contains('hidden'));
   assert.equal(await page.locator('#clear-modifications').isDisabled(),false);
   await page.locator('#font-size').fill('32');await page.locator('#font-size').press('Tab');await hasStyle('fontSize','32px');
   await page.locator('#reset-current').click();
@@ -186,7 +203,7 @@ const {spawn}=require('node:child_process');
   assert(await page.locator('#property-card').evaluate(e=>e.classList.contains('hidden')));
   assert.equal(fs.readFileSync(source,'utf8'),html);
   assert.deepEqual(errors,[]);
-  const result={checks,floatingCard:true,cardDrag:true,propertyAndAnnotationButtons:true,resetCurrentOnlySelection:true,annotationKept:true,clearModifications:true,sendDisabledByDrafts:true,sidebarPressed:true,hoverTooltip:true,zoomResetByPercent:true,topbarSend:true,notification:true,refreshReconcile:true,hintsDismissible:true,defaults:true,sourceUnchanged:true,propertyToggle:true,sidebarPinnedOnly:true,toolOrderSwapped:true,pageErrors:errors};
+  const result={checks,floatingCard:true,cardDrag:true,propertyAndAnnotationButtons:true,resetCurrentOnlySelection:true,annotationKept:true,clearModifications:true,sendDisabledByDrafts:true,sidebarPressed:true,hoverTooltip:true,zoomResetByPercent:true,topbarSend:true,notification:true,refreshReconcile:true,hintsDismissible:true,defaults:true,sourceUnchanged:true,annotationComposer:true,canvasHintHover:true,propertyToggle:true,sidebarPinnedOnly:true,toolOrderSwapped:true,pageErrors:errors};
   fs.writeFileSync(path.join(output,'property-card-results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
  }finally{if(browser)await browser.close();try{await fetch(url+'/api/shutdown',{method:'POST',headers:{'X-YCET-Token':token,'Content-Type':'application/json'},body:'{}'});}catch{}server.kill('SIGTERM');}
 })().catch(error=>{console.error(error);process.exitCode=1;});

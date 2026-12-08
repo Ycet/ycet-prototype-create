@@ -8,7 +8,7 @@ def main():
     required=['docs/presentation-design.md','scripts/presentation.py','assets/presentation.css','scripts/shell_theme.py','assets/shell-theme.css','scripts/prototype_syntax.py','docs/workbench-request.md','docs/workbench-maintenance.md','docs/prototype-validation.md','assets/nonframe.css','VERSION','SKILL.md','agents/openai.yaml','docs/function-1-requirements.md','docs/function-2-ui-direction.md','docs/function-3-prototype-production.md','docs/function-4-existing-prototype-edit.md','docs/function-5-workbench.md','docs/shared-change-policy.md','docs/shared-prototype-standards.md','docs/shared-ui-authenticity.md','scripts/copy_audit.py','docs/shared-workbench-protocol.md','docs/prototype-types.md','scripts/build_prototype.py','scripts/prototype_document.py','scripts/prototype_guard.py','scripts/test_versioning_v426.py']
     for name in required:
         if not (ROOT/name).is_file():errors.append('缺少 '+name)
-    if (ROOT/'VERSION').read_text().strip()!='5.1.2':errors.append('版本不匹配')
+    if (ROOT/'VERSION').read_text().strip()!='5.1.3':errors.append('版本不匹配')
     version=(ROOT/'VERSION').read_text().strip()
     if ('v'+version) not in (ROOT/'SKILL.md').read_text():errors.append('入口版本不匹配')
     if "'skillVersion':'"+version+"'" not in (ROOT/'scripts/build_prototype.py').read_text():errors.append('元数据版本不匹配')
@@ -65,6 +65,15 @@ def main():
     if not (card.index('id="select-mode"') < card.index('id="refresh-preview"')):errors.append('选择元素按钮未放到刷新页面左侧')
     if 'if (reopening) hidePropertyCard(); else showPropertyCard(message.selection)' not in js:errors.append('属性按钮缺少再次点击收起实现')
     if 'target.matches(".file-row, .group-row")' not in js:errors.append('文件栏悬停提示未改为立即显示')
+    # v5.1.3：批注改为元素旁浮动输入框；画布右下角改为半透明鼠标图标，悬停显示操作说明。
+    for marker in ['id="annotation-composer"','id="annotation-composer-copy"','id="confirm-annotation-composer"','id="cancel-annotation-composer"']:
+        if marker not in card:errors.append('工作台缺少批注浮动输入框 '+marker)
+    for legacy in ['id="canvas-hints"','id="canvas-hint-dismiss"']:
+        if legacy in card:errors.append('工作台残留旧画布提示 '+legacy)
+    for marker in ['id="canvas-hint"','id="canvas-hint-icon"','id="canvas-hint-popover"']:
+        if marker not in card:errors.append('工作台缺少画布说明图标 '+marker)
+    for marker in ['showAnnotationComposer','confirmAnnotationComposer','placeAnnotationComposer','selection?.element?.rect']:
+        if marker not in js:errors.append('工作台缺少 v5.1.3 交互实现：'+marker)
     if 'serverVersion' not in workbench:errors.append('工作台状态接口缺少服务端版本')
     if 'SKILL_VERSION' not in workbench:errors.append('工作台缺少服务端版本常量')
     if 'backup/<' not in workbench and 'parts[1] == "backup"' not in workbench:errors.append('工作台缺少备份分组实现')
