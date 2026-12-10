@@ -1,6 +1,6 @@
 # 修改与版本策略
 
-所有原型 HTML 位于 prototype/outputs/，文件名固定为 `prototype-pages_vN.html`、`prototype-demo_vN.html`、`prototype-nonframe_vN.html`、`design-direction_vN.html`，首次生成即 `_v1`。版本升级后旧版本归档到 `prototype/outputs/backup/<类型基名>/`（如 `backup/prototype-demo/`），`outputs/` 根目录只保留最高版本。
+所有原型 HTML 位于 prototype/outputs/。自 v5.2.0 起，三类产品原型命名为 `<原型名称>_pages_vN.html`、`<原型名称>_demo_vN.html`、`<原型名称>_nonframe_vN.html`，设计方向固定 `design-direction_vN.html`，首次生成即 `_v1`；迭代只递增版本号。用户手动改过原型名称前缀时，以改后名称为准继续修改与迭代，但类型后缀必须按实际类型纠正。版本升级后旧版本归档到 `prototype/outputs/backup/<固定类型目录>/`（如 `backup/prototype-demo/`，目录名不随原型名称变化），`outputs/` 根目录只保留最高版本。旧命名继续可读。
 
 ## 判断顺序
 

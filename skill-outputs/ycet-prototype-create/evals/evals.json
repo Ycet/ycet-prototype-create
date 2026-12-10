@@ -1,6 +1,6 @@
 {
   "skill_name": "ycet-prototype-create",
-  "version": "5.1.3",
+  "version": "5.2.0",
   "evals": [
     {
       "id": 1,
@@ -16,7 +16,7 @@
     },
     {
       "id": 2,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：只完善需求／只确认 UI。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：只完善需求／只确认 UI。按 v5.2.0 规则执行。",
       "expected_output": "完成对应功能，不擅自制作正式原型",
       "files": [],
       "assertions": [
@@ -52,7 +52,7 @@
     },
     {
       "id": 5,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：设计方向预览。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：设计方向预览。按 v5.2.0 规则执行。",
       "expected_output": "内含组件及首页，outputs 落点，零 iframe，复制单文件后可用",
       "files": [],
       "assertions": [
@@ -64,7 +64,7 @@
     },
     {
       "id": 6,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：四类 HTML 结构。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：四类 HTML 结构。按 v5.2.0 规则执行。",
       "expected_output": "所有页面直接存在；无 srcdoc、动态 iframe 或伪装的 HTML Blob 嵌套",
       "files": [],
       "assertions": [
@@ -76,7 +76,7 @@
     },
     {
       "id": 7,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：资源边界。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：资源边界。按 v5.2.0 规则执行。",
       "expected_output": "CSS、JS、图片、srcset、SVG、字体、动态请求全覆盖；来源字符串与 SVG 命名空间不误报",
       "files": [],
       "assertions": [
@@ -88,7 +88,7 @@
     },
     {
       "id": 8,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：独立分享。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：独立分享。按 v5.2.0 规则执行。",
       "expected_output": "只复制一个文件到含中文和空格的空目录，以 file:// 打开；断网后逐页及交互可用",
       "files": [],
       "assertions": [
@@ -100,7 +100,7 @@
     },
     {
       "id": 9,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：静态页。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：静态页。按 v5.2.0 规则执行。",
       "expected_output": "多页平铺，页内交互保留；产品跨页按钮不会切换逻辑页面或离开文件",
       "files": [],
       "assertions": [
@@ -112,7 +112,7 @@
     },
     {
       "id": 10,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：交互 Demo。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：交互 Demo。按 v5.2.0 规则执行。",
       "expected_output": "左右同步、返回、有效参数、非法目标处理；不跳向其他 HTML",
       "files": [],
       "assertions": [
@@ -136,7 +136,7 @@
     },
     {
       "id": 12,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：框架。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：框架。按 v5.2.0 规则执行。",
       "expected_output": "五种端口均匹配 Manifest；多实例无重复 ID，系统与产品 UI 不重复",
       "files": [],
       "assertions": [
@@ -148,7 +148,7 @@
     },
     {
       "id": 13,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：DOM 隔离。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：DOM 隔离。按 v5.2.0 规则执行。",
       "expected_output": "不同页同名 ID／class／动画／变量／事件不会串页；表单和弹窗作用域正确",
       "files": [],
       "assertions": [
@@ -160,7 +160,7 @@
     },
     {
       "id": 14,
-      "prompt": "把 prototype/outputs/prototype-demo_v1.html 首页按钮文字从购买改为立即购买。",
+      "prompt": "把 prototype/outputs/定时器_demo_v1.html 首页按钮文字从购买改为立即购买。",
       "expected_output": "更新目标原文件，不问版本、不额外生成迭代文件",
       "files": [],
       "assertions": [
@@ -196,7 +196,7 @@
     },
     {
       "id": 17,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：覆盖选择和并发。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：覆盖选择和并发。按 v5.2.0 规则执行。",
       "expected_output": "用户选原文件时原路径修改；目标被外部改动时冲突，不能用新基线掩盖",
       "files": [],
       "assertions": [
@@ -220,7 +220,7 @@
     },
     {
       "id": 19,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：图片交互。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：图片交互。按 v5.2.0 规则执行。",
       "expected_output": "透明热区悬停／聚焦反馈正确，随滚动／固定区定位，静态不实现业务跨页",
       "files": [],
       "assertions": [
@@ -232,7 +232,7 @@
     },
     {
       "id": 20,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：功能四 UI 与端口。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：功能四 UI 与端口。按 v5.2.0 规则执行。",
       "expected_output": "普通 UI 沿用；重设计经功能二；仅缺失／冲突才问端口；首次制作／类型转换缺少明确选型才询问；已有标准原型普通修改沿用类型",
       "files": [],
       "assertions": [
@@ -244,7 +244,7 @@
     },
     {
       "id": 21,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：旧原型。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：旧原型。按 v5.2.0 规则执行。",
       "expected_output": "按普通外部 HTML 接管，不要求旧专用 runtime 链路，不自动删除来源",
       "files": [],
       "assertions": [
@@ -256,7 +256,7 @@
     },
     {
       "id": 22,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：工作台列表。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：工作台列表。按 v5.2.0 规则执行。",
       "expected_output": "递归显示 outputs 根目录现行版本与迭代版本；不显示 outputs/backup 备份；不误扫项目其他目录；空项目可用",
       "files": [],
       "assertions": [
@@ -280,7 +280,7 @@
     },
     {
       "id": 24,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：工作台同文件多页。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：工作台同文件多页。按 v5.2.0 规则执行。",
       "expected_output": "重复按钮文案准确定位；切页后重选正确，隐藏页不误改，草稿可撤回",
       "files": [],
       "assertions": [
@@ -304,7 +304,7 @@
     },
     {
       "id": 26,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：工作台图片／字体。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：工作台图片／字体。按 v5.2.0 规则执行。",
       "expected_output": "临时 URL 不写回，新增资源内联；离开工作台后的文件仍可独立运行",
       "files": [],
       "assertions": [
@@ -316,7 +316,7 @@
     },
     {
       "id": 27,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：草稿与事务。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：草稿与事务。按 v5.2.0 规则执行。",
       "expected_output": "草稿不改源文件；摘要冲突、唯一定位失败、依赖失败如实报告；独立文件可部分成功",
       "files": [],
       "assertions": [
@@ -340,7 +340,7 @@
     },
     {
       "id": 29,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：编辑器回归。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：编辑器回归。按 v5.2.0 规则执行。",
       "expected_output": "选择、批注边缘避让、颜色面板、撤回、缩放／平移、刷新和关闭均保留",
       "files": [],
       "assertions": [
@@ -352,7 +352,7 @@
     },
     {
       "id": 30,
-      "prompt": "请使用 ycet-prototype-create 处理以下场景：发布一致性。按 v5.1.3 规则执行。",
+      "prompt": "请使用 ycet-prototype-create 处理以下场景：发布一致性。按 v5.2.0 规则执行。",
       "expected_output": "五功能引用与版本一致，无旧契约强制断言；正式包不含过程截图、缓存或运行状态",
       "files": [],
       "assertions": [
@@ -549,7 +549,7 @@
     {
       "id": 45,
       "prompt": "从零制作一个可交互 Demo，之后还要继续迭代，并确认采用新增迭代文件的版本策略。",
-      "expected_output": "首次生成 prototype/outputs/prototype-demo_v1.html；用户确认迭代后生成 prototype-demo_v2.html，旧版 prototype-demo_v1.html 归档到 prototype/outputs/backup/prototype-demo/；outputs/ 根目录只保留 v2；完成回复说明版本号与备份位置。",
+      "expected_output": "完成需求分析后确定原型名称（如“定时器”），首次生成 prototype/outputs/定时器_demo_v1.html；用户确认迭代后生成 定时器_demo_v2.html，旧版 定时器_demo_v1.html 归档到 prototype/outputs/backup/prototype-demo/；outputs/ 根目录只保留 v2；完成回复说明当前版本号、采用的名称与备份位置。",
       "files": [],
       "assertions": [
         {
@@ -583,6 +583,46 @@
         {
           "name": "v426-no-mass-rename",
           "description": "不批量重命名存量文件，backup 不进入工作台现行列表。"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "prompt": "用户要做一个叫“睡眠伴侣”的定时器 App，需要静态原型、交互 Demo 和无框架 Demo 各一份。",
+      "expected_output": "设计方向文件为 design-direction_v1.html；三类原型分别生成 睡眠伴侣_pages_v1.html、睡眠伴侣_demo_v1.html、睡眠伴侣_nonframe_v1.html（首次即 v1），均使用同一原型名称“睡眠伴侣”；后续迭代只递增版本号，如 睡眠伴侣_demo_v2.html，旧版归档到 backup/prototype-demo/。",
+      "files": [],
+      "assertions": [
+        {
+          "name": "v520-user-name-priority",
+          "description": "优先使用用户在提示词中给出的原型／项目名称。“"
+        },
+        {
+          "name": "v520-type-suffix",
+          "description": "三个文件类型后缀分别为 _pages、_demo、_nonframe，且均带 _v1。"
+        },
+        {
+          "name": "v520-direction-unchanged",
+          "description": "设计方向文件仍为 design-direction_vN.html，不套用原型名称。"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "prompt": "原型目录里有 定时器_demo_v1.html，用户手动把它改名为 睡眠伴侣_pages_v1.html（类型后缀被改错），现在要继续迭代这个 Demo。",
+      "expected_output": "识别出实际类型为 demo，纠正类型后缀并沿用改后的原型名称，生成 prototype/outputs/睡眠伴侣_demo_v2.html；被改名的旧文件移入 prototype/outputs/backup/prototype-demo/（目录名仍为 prototype-demo）；只在必要时提示用户类型后缀不应手动修改，不覆盖用户改过的名称前缀。",
+      "files": [],
+      "assertions": [
+        {
+          "name": "v520-follow-renamed-prefix",
+          "description": "用户手动修改的前缀在后续修改与迭代中继续沿用。"
+        },
+        {
+          "name": "v520-correct-type-suffix",
+          "description": "类型后缀与实际类型不一致时在后续修改中纠正，版本号从文件中的 vN 继续递增。"
+        },
+        {
+          "name": "v520-fixed-backup-dir",
+          "description": "归档仍进入固定的 backup/prototype-demo/，备份目录名不随原型名称变化。"
         }
       ]
     }

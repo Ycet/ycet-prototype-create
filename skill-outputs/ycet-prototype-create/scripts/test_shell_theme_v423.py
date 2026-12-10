@@ -56,6 +56,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--fixtures',type=Path);args=parser.parse_args()
     if args.fixtures:
         for name in THEMES:
-            for kind in ('pages','demo','direction','nonframe'):build(themed(kind,name),args.fixtures/name/'prototype')
+            for kind in ('pages','demo','direction','nonframe'):build(themed(kind,name),args.fixtures/name/'prototype',name='灵感笔记')
         print(args.fixtures.resolve())
     else:unittest.main(argv=['test_shell_theme_v423.py'])

@@ -4,7 +4,7 @@
 
 ## 目录
 
-所有生成 HTML 位于 prototype/outputs/，按 `prototype-pages_vN.html`、`prototype-demo_vN.html`、`prototype-nonframe_vN.html`、`design-direction_vN.html` 命名；旧版本归档在 prototype/outputs/backup/<类型基名>/，outputs/ 根目录只保留最高版本。Spec 在 prototype/docs/Spec.md；原图、图标、字体保留 prototype/assets/ 归档。运行时仅依赖 HTML 本身，不读素材目录、Spec 或 Skill 路径。取消自动 EditLog，保留历史日志。
+所有生成 HTML 位于 prototype/outputs/，按 `<原型名称>_pages_vN.html`、`<原型名称>_demo_vN.html`、`<原型名称>_nonframe_vN.html` 与 `design-direction_vN.html` 命名（原型名称取用户已说明的原型／项目／App 名称，未说明时按需求概括）；旧版本归档在 prototype/outputs/backup/<固定类型目录>/，outputs/ 根目录只保留最高版本。Spec 在 prototype/docs/Spec.md；原图、图标、字体保留 prototype/assets/ 归档。运行时仅依赖 HTML 本身，不读素材目录、Spec 或 Skill 路径。取消自动 EditLog，保留历史日志。
 
 ## 构建输入与命令
 
@@ -26,11 +26,11 @@
 ```
 
 ```sh
-python <skill>/scripts/build_prototype.py --input <JSON> --prototype-dir <项目>/prototype --mode create
-python <skill>/scripts/prototype_guard.py <项目>/prototype/outputs/prototype-demo_v1.html
+python <skill>/scripts/build_prototype.py --input <JSON> --prototype-dir <项目>/prototype --mode create --name <原型名称>
+python <skill>/scripts/prototype_guard.py <项目>/prototype/outputs/定时器_demo_v1.html
 ```
 
-mode 为 create／iterate／overwrite；create 生成 `_v1` 文件名，族内已有文件时报错；iterate 生成下一个 `_vN` 并在写入成功后把旧版本移入 `outputs/backup/<类型基名>/`；overwrite 必须显式 --target <现有文件名> --expected-sha <修改前摘要>，保持原路径与版本不变。iterate 仅在用户已选择新增版本后使用。不能用过期 JSON 覆盖工作台已修改的 HTML；现有 HTML 是编辑事实来源。
+mode 为 create／iterate／overwrite；create 必须提供 `--name`，生成 `<原型名称>_<类型>_v1.html`，同名同类型族已有文件时报错；iterate 生成下一个 `_vN` 并在写入成功后把旧版本移入 `outputs/backup/<类型基名>/`；overwrite 必须显式 --target <现有文件名> --expected-sha <修改前摘要>，保持原路径与版本不变。iterate 仅在用户已选择新增版本后使用。不能用过期 JSON 覆盖工作台已修改的 HTML；现有 HTML 是编辑事实来源。
 
 pages 为全部页面片段，type 为 pages／demo／nonframe／direction。direction 必须一页，directionHtml 放设计组件说明。资源引用以 prototype 根为基准，构建时内联；构建器不访问网络，远程资源先获取并归档。
 
@@ -58,13 +58,16 @@ CSS、JS、图片、srcset、SVG、图标、字体均内联；网络 URL 仅可�
 
 仅首次生成或用户明确要求此项验收时：复制单个 HTML 到含中文和空格的空目录，以 file:// 并断网逐页验证。修改完成即结束，不追加该步骤。机械检查不代表浏览器验收，更不能代表手机真机结果。
 
-## 文件命名与版本备份（v4.2.6 起，v5.0.0 起登记备份）
+## 文件命名与版本备份（v5.2.0 起）
 
-- 四种产物的文件名固定为 `<类型基名>_vN.html`：`prototype-pages_v1.html`、`prototype-demo_v1.html`、`prototype-nonframe_v1.html`、`design-direction_v1.html`。首次生成即 v1，不保留无版本号基名。
-- 每个文件族独立编号；从旧文件新建迭代取该族最大号加一，不填历史缺口；设计方向独立编号；nonframe 与旧 prototype-mobile 版本号无关。
-- 只有新增迭代文件（iterate）会升级版本。新版本写入成功后，同族旧版本原样移动到 `prototype/outputs/backup/<类型基名>/`（如 `backup/prototype-pages/`），`outputs/` 根目录只保留最高版本。移动失败时保留旧文件和警告，不回滚已写入的新版本。
-- overwrite 与工作台原文件修改保持原文件名与版本，不产生备份移动。
-- 旧命名兼容：无后缀基名视为 v1，`-vN` 视为第 N 版；迭代时按同一族计算下一版本，旧文件随归档移动到 backup。不要批量重命名存量项目。
+- 设计方向固定为 `design-direction_vN.html`，首次生成 `_v1`，独立编号。
+- 三类产品原型为 `<原型名称>_pages_vN.html`、`<原型名称>_demo_vN.html`、`<原型名称>_nonframe_vN.html`。原型名称优先取用户提示词中已说明的原型／项目／App 名称（如“睡眠伴侣的定时器 app”取“睡眠伴侣”），未说明时按需求概括一个简短名称（如“定时器”）；名称经过安全字符校验，不能包含 `\ / : * ? " < > |`。生成时由 `--name` 传入，三个原型类型共用同一名称。
+- 每个文件族独立编号；从旧文件新建迭代取该族最大号加一，不填历史缺口；迭代只改版本号 `vN`，前缀不变。
+- 用户手动改过前缀时，后续修改与迭代以改后的原型名称为准；若类型后缀被改错（如把 demo 文件改成 `_pages`），后续修改时按本次实际类型纠正后缀，并以文件中的 `vN` 为基准继续递增。用户只应手动修改前缀与版本号数字。
+- 只有新增迭代文件（iterate）会升级版本。新版本写入成功后，同族旧版本原样移动到 `prototype/outputs/backup/<固定类型目录>/`：`backup/prototype-pages/`、`backup/prototype-demo/`、`backup/prototype-nonframe/`、`backup/design-direction/`。这四个备份目录名不随原型名称变化；移动失败时保留旧文件和警告，不回滚已写入的新版本。
+- overwrite 与工作台原文件修改保持原文件名与版本，不产生备份移动；用户已手动改名时保持新名称，仅纠正类型后缀。
+- 旧命名兼容：`prototype-pages_vN.html`、`prototype-demo_vN.html`、`prototype-nonframe_vN.html` 以及无后缀基名、`-vN` 写法继续可读，迭代沿用旧族名，不强制批量重命名存量项目。
+- 命令要点：`--mode create` 必须 `--name <原型名称>`；`--mode iterate` 在存在多个同类型文件族时用 `--target <现有文件名>` 指定要迭代的文件；`--mode overwrite` 必须 `--target` 与 `--expected-sha`。构建器会拒绝把目标改写到 `outputs/` 根目录之外。
 - 工作台登记 `prototype/outputs/backup/` 中的版本备份并标注“备份”，备份不参与同族版本计算与迭代取号；外部只读来源与工作台上传草稿都不进入 outputs 根目录。
 
 ## 页面文案（v4.2.5）

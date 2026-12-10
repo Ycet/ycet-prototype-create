@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{const root=path.resolve(process.argv[2]);const browser=await chromium.launch({channel:'chrome',headless:true});const results=[],errors=[],requests=[];
 try{
  const context=await browser.newContext({offline:true,viewport:{width:1440,height:1000}});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
- for(const style of ['journal','studio'])for(const [kind,file]of [['direction','design-direction_v1'],['pages','prototype-pages_v1'],['demo','prototype-demo_v1'],['nonframe','prototype-nonframe_v1']]){
+ for(const style of ['journal','studio']){const base=style==='journal'?'拾光手记':'Orbit';for(const [kind,file]of [['direction','design-direction_v1'],['pages',base+'_pages_v1'],['demo',base+'_demo_v1'],['nonframe',base+'_nonframe_v1']]){
   await page.setViewportSize({width:1440,height:1000});await page.goto(pathToFileURL(path.join(root,style,'prototype/outputs',file+'.html')).href);
   const product=page.locator('[data-ycet-page-id=home]');const before=await product.evaluate(e=>({text:e.innerText,color:getComputedStyle(e).color,font:getComputedStyle(e).fontFamily}));
   if(kind==='direction'){
@@ -36,5 +36,6 @@ try{
   await page.mouse.move(5,5);await page.screenshot({path:path.join(root,`${style}-${kind}.png`),fullPage:true,animations:'disabled'});
   results.push({style,kind,status:'passed'});
  }
- assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);const result={results,errors,requests};fs.writeFileSync(path.join(root,'presentation-results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
+}
+assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);const result={results,errors,requests};fs.writeFileSync(path.join(root,'presentation-results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

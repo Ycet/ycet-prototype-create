@@ -76,6 +76,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--fixtures',type=Path);args=parser.parse_args()
     if args.fixtures:
         for style in ('journal','studio'):
-            for kind in ('direction','pages','demo','nonframe'):build(fixture(kind,style),args.fixtures/style/'prototype')
+            for kind in ('direction','pages','demo','nonframe'):build(fixture(kind,style),args.fixtures/style/'prototype',name='拾光手记' if style=='journal' else 'Orbit')
         print(args.fixtures.resolve())
     else:unittest.main(argv=['test_presentation_v424.py'])

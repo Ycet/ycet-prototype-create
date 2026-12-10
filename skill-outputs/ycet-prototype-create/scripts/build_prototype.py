@@ -9,20 +9,58 @@ from prototype_syntax import script_problem
 from presentation import heading, navigation, direction, scoped_css
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = {'pages':'prototype-pages','demo':'prototype-demo','nonframe':'prototype-nonframe','direction':'design-direction'}
+# v5.2.0 起 pages/demo/nonframe 使用「原型名称_类型_vN」命名；design-direction 保持固定基名。
+TYPE_SUFFIXES = {'pages': '_pages', 'demo': '_demo', 'nonframe': '_nonframe'}
+DIRECTION_STEM = 'design-direction'
+# 备份子目录仍固定为四个既有名称，保持存量项目与工作台分组兼容。
+BACKUP_DIRS = {'pages': 'prototype-pages', 'demo': 'prototype-demo', 'nonframe': 'prototype-nonframe', 'direction': 'design-direction'}
+# 旧命名继续识别，便于存量项目迭代升级时正确计算版本并归档。
+NAMES = dict(BACKUP_DIRS)
+NAME_MAX_LENGTH = 40
+NAMED_ARTIFACT_RE = re.compile(r'^(?P<name>.+)_(?P<kind>pages|demo|nonframe)_v(?P<version>[1-9]\d*)\.html$')
+LEGACY_ARTIFACT_RE = re.compile(r'^(?P<stem>prototype-(?P<kind>pages|demo|nonframe))(?:_v(?P<version1>[1-9]\d*)|-v(?P<version2>[2-9]\d*|1\d+))?\.html$')
+DIRECTION_ARTIFACT_RE = re.compile(r'^design-direction(?:_v(?P<version1>[1-9]\d*)|-v(?P<version2>[2-9]\d*|1\d+))?\.html$')
+
+def clean_prototype_name(value):
+    """校验并清理「原型名称」，返回可安全用于文件名的名称。"""
+    if value is None or not str(value).strip():
+        raise BuildError('创建 pages/demo/nonframe 原型必须提供 --name（原型名称）')
+    name = str(value)
+    if re.search(r'[\x00-\x1f\x7f]', name): raise BuildError('原型名称不能包含控制字符')
+    if re.search(r'[\\/:*?"<>|]', name): raise BuildError('原型名称不能包含文件名字符 \\ / : * ? " < > |')
+    name = re.sub(r'\s+', ' ', name).strip(' .')
+    if not name: raise BuildError('原型名称清理后为空，请提供有效名称')
+    if len(name) > NAME_MAX_LENGTH: raise BuildError(f'原型名称过长（最多 {NAME_MAX_LENGTH} 个字符）')
+    return name
 
 def normalize_model(model):
     model = dict(model)
     if model.get('type') == 'mobile':
-        warnings.warn('旧 mobile 输入已转为 nonframe，输出 prototype-nonframe 文件族', UserWarning)
+        warnings.warn('旧 mobile 输入已转为 nonframe，输出 <原型名称>_nonframe 文件族（存量文件仍兼容 prototype-nonframe）', UserWarning)
         model['type'] = 'nonframe'
     if model.get('type') not in NAMES: raise BuildError('未知原型类型')
     return model
 
 def artifact_version(name):
-    """解析文件名中的版本号；v5.1.1 沿用 _vN，旧命名 -vN 与无后缀基名均兼容，基名视为 v1。"""
+    """解析文件名中的版本号；新命名与旧命名均使用 _vN，旧 -vN 与无后缀基名视为 v1。"""
     match=re.search(r'(?:_v|-v)([1-9]\d*)\.html$',name)
     return int(match[1]) if match else 1
+
+def parse_artifact_name(filename):
+    """解析 outputs 中的原型文件名，返回 style/kind/name/stem/version；无法识别时返回 None。"""
+    name = Path(filename).name
+    match = NAMED_ARTIFACT_RE.fullmatch(name)
+    if match:
+        kind = match['kind']; prefix = match['name']
+        return {'style': 'named', 'kind': kind, 'name': prefix, 'stem': prefix + TYPE_SUFFIXES[kind], 'version': int(match['version'])}
+    match = LEGACY_ARTIFACT_RE.fullmatch(name)
+    if match:
+        kind = match['kind']
+        return {'style': 'legacy', 'kind': kind, 'name': None, 'stem': match['stem'], 'version': int(match['version1'] or match['version2'] or 1)}
+    match = DIRECTION_ARTIFACT_RE.fullmatch(name)
+    if match:
+        return {'style': 'direction', 'kind': 'direction', 'name': None, 'stem': DIRECTION_STEM, 'version': int(match['version1'] or match['version2'] or 1)}
+    return None
 
 def family_files(directory, stem):
     """返回 outputs 根目录中该文件族的现有版本 [(版本号, 路径)]，不递归读取 backup。"""
@@ -38,23 +76,72 @@ def family_files(directory, stem):
         if match:found.append((int(match[1]) if match[1] else 1,path))
     return found
 
-def output_path(root, kind, mode, target=None):
-    directory = root/'outputs'; stem=NAMES[kind]
-    matches=family_files(directory,stem)
-    if mode=='overwrite':
+def discover_families(directory, kind):
+    """返回 outputs 根目录中指定类型的文件族 {stem: {'style':..., 'items':[(版本, 路径)]}}。"""
+    families={}
+    if not directory.is_dir(): return families
+    for path in directory.glob('*.html'):
+        info=parse_artifact_name(path.name)
+        if not info or info['kind']!=kind: continue
+        entry=families.setdefault(info['stem'], {'style':info['style'], 'items':[]})
+        entry['items'].append((info['version'], path))
+    return families
+
+def output_path(root, kind, mode, target=None, name=None):
+    """计算输出路径；新模式按原型名称命名，旧模式保持原基名，description 见 SKILL.md。"""
+    if kind not in NAMES: raise BuildError('未知原型类型')
+    directory = root/'outputs'
+    if mode == 'create':
+        if kind == 'direction':
+            if family_files(directory, DIRECTION_STEM): raise BuildError('该类型已存在；明确选择修改或迭代策略')
+            return directory/(DIRECTION_STEM+'_v1.html')
+        stem = clean_prototype_name(name) + TYPE_SUFFIXES[kind]
+        if family_files(directory, stem): raise BuildError('该类型已存在；明确选择修改或迭代策略')
+        return directory/(stem+'_v1.html')
+    if mode == 'overwrite':
         if not target: raise BuildError('覆盖必须指定现有 --target')
         p=(directory/target).resolve()
-        if p.parent!=directory.resolve() or not p.is_file() or not any(p==q.resolve() for _,q in matches): raise BuildError('目标必须是 outputs 中对应类型的现有文件')
-        return p
-    if mode=='create':
-        if matches: raise BuildError('该类型已存在；明确选择修改或迭代策略')
-        return directory/(stem+'_v1.html')
-    n=max((v for v,_ in matches),default=0)+1
-    return directory/(stem+f'_v{n}.html')
+        if p.parent!=directory.resolve() or not p.is_file(): raise BuildError('目标必须是 outputs 根目录中的现有文件')
+        info=parse_artifact_name(p.name)
+        if not info: raise BuildError('目标文件名无法识别，无法确定原型名称与版本号')
+        if kind == 'direction':
+            if info['kind'] != 'direction': raise BuildError('目标不是 design-direction 文件')
+            return p
+        if info['style'] == 'direction': raise BuildError('目标不是 '+kind+' 类型文件')
+        if info['style'] == 'legacy' and info['kind'] == kind:
+            # 旧命名文件覆盖时保持原路径与 -vN 写法，避免存量项目路径漂移。
+            return p
+        stem = (info['name'] + TYPE_SUFFIXES[kind]) if info['style'] == 'named' else NAMES[kind]
+        return directory/(stem+'_v'+str(info['version'])+'.html')
+    if mode != 'iterate': raise BuildError('未知写入模式')
+    if target:
+        p=(directory/target).resolve()
+        if p.parent!=directory.resolve() or not p.is_file(): raise BuildError('目标必须是 outputs 根目录中的现有文件')
+        info=parse_artifact_name(p.name)
+        if not info: raise BuildError('目标文件名无法识别，无法确定原型名称与版本号')
+        if kind == 'direction':
+            if info['kind'] != 'direction': raise BuildError('目标不是 design-direction 文件')
+            return directory/(DIRECTION_STEM+'_v'+str(info['version']+1)+'.html')
+        if info['style'] == 'direction': raise BuildError('目标不是 '+kind+' 类型文件')
+        if info['style'] == 'named':
+            stem = info['name'] + TYPE_SUFFIXES[kind]
+        else:
+            stem = NAMES[kind]
+        versions=[v for v,_ in family_files(directory, stem)]
+        # 用户手动改过迭代号（或改错类型后缀）时，以其文件中的 vN 为基准继续递增。
+        versions.append(info['version'])
+        return directory/(stem+'_v'+str(max(versions, default=0)+1)+'.html')
+    # 未指定目标时：该类型只有一个文件族则自动续号；多个名称时要求明确目标。
+    families=discover_families(directory, kind)
+    if not families: raise BuildError('outputs 中没有可迭代的 '+kind+' 文件；请先创建')
+    if len(families)>1: raise BuildError('存在多个 '+kind+' 文件族：'+'、'.join(sorted(families))+'；请用 --target 指定要迭代的文件')
+    stem=next(iter(families))
+    versions=[v for v,_ in families[stem]['items']]
+    return directory/(stem+'_v'+str(max(versions)+1)+'.html')
 
-def archive_versions(directory, stem, paths):
-    """版本升级后把旧文件移入 outputs/backup/<stem>/，outputs 根目录只保留最高版本。"""
-    backup=directory/'backup'/stem
+def archive_versions(directory, backup_name, paths):
+    """版本升级后把旧文件移入 outputs/backup/<固定备份目录>/，根目录只保留最高版本。"""
+    backup=directory/'backup'/backup_name
     backup.mkdir(parents=True,exist_ok=True)
     moved=[]
     for path in paths:
@@ -197,7 +284,7 @@ def render(model, root):
         elif presented: body=heading(model,kind)+body
     elif kind=='demo':body='<main class="ycet-layout"><nav class="ycet-nav" aria-label="页面导航" tabindex="0">'+nav+'</nav><div class="ycet-viewer"><div class="ycet-toolbar" role="group" aria-label="页面缩放"><button data-ycet-zoom="out" aria-label="缩小">−</button><output data-ycet-zoom-value aria-live="polite">100%</output><button data-ycet-zoom="in" aria-label="放大">＋</button><button data-ycet-zoom="fit">适应窗口</button></div><div class="ycet-stage" tabindex="0" aria-label="页面展示区"><div class="ycet-stage-inner"><div class="ycet-fit"><div class="ycet-fit-content">'+device(''.join(fragments))+'</div></div></div></div></div></main>'
     else:body=''.join(fragments)+'<button class="ycet-menu" aria-label="打开页面导航" aria-expanded="false">☰</button><button class="ycet-overlay" hidden aria-label="关闭导航"></button><aside class="ycet-drawer ycet-nav" role="dialog" aria-modal="true" aria-label="页面导航" hidden inert><button data-ycet-close>关闭</button>'+nav+'</aside>'
-    meta={'schemaVersion':1,'skillVersion':'5.1.3','artifactVersion':model.get('artifactVersion',1),'type':kind,'productPort':model.get('productPort',''),'frame':frame,'initial':initial,'pages':[{'id':p['id'],'label':p.get('label',p['id']),'layout':p.get('layout','document')} for p in pages]}
+    meta={'schemaVersion':1,'skillVersion':'5.2.0','artifactVersion':model.get('artifactVersion',1),'type':kind,'productPort':model.get('productPort',''),'frame':frame,'initial':initial,'pages':[{'id':p['id'],'label':p.get('label',p['id']),'layout':p.get('layout','document')} for p in pages]}
     if theme: meta['shellTheme'] = theme
     if presented: meta['presentation'] = presentation
     variables='' if frame is None else f'--logical-w:{frame["logicalViewport"]["width"]}px;--logical-h:{frame["logicalViewport"]["height"]}px;--safe-top:{frame["safeArea"]["top"]}px;--safe-bottom:{frame["safeArea"]["bottom"]}px;--columns:{frame["defaultColumns"]}'
@@ -213,7 +300,7 @@ def render(model, root):
     document='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+html.escape(model.get('title','产品原型'))+'</title><style>'+css+'</style></head><body class="'+body_class+'" data-density="'+density+'" style="'+variables+'">'+body+'<div class="ycet-error" role="status" hidden></div><script type="application/json" id="ycet-metadata">'+safe_json_script(meta)+'</script><script>'+runtime.replace('/* PAGE_INITIALIZERS */','\n'.join(scripts))+'</script></body></html>'
     return document
 
-def build(model, root, mode='create', target=None, expected_sha=None, *, purpose=None, validate=False):
+def build(model, root, mode='create', target=None, expected_sha=None, *, name=None, purpose=None, validate=False):
     from prototype_guard import audit
     model=normalize_model(model)
     if mode not in ('create','iterate','overwrite'): raise BuildError('未知写入模式')
@@ -221,13 +308,27 @@ def build(model, root, mode='create', target=None, expected_sha=None, *, purpose
     if purpose not in ('initial','modify'): raise BuildError('未知任务用途')
     if mode in ('iterate','overwrite') and purpose=='initial': raise BuildError('迭代／覆盖属于修改任务')
     root=root.resolve(); (root/'outputs').mkdir(parents=True,exist_ok=True)
-    output=output_path(root,model['type'],mode,target)
+    output=output_path(root,model['type'],mode,target,name)
+    info=parse_artifact_name(output.name)
+    if not info: raise BuildError('输出文件名无法识别：'+output.name)
+    target_path=(root/'outputs'/target).resolve() if target else None
     # 版本升级时先记住旧文件；写入成功后再归档，避免写入失败丢掉现有版本。
     previous=[]
     if mode=='iterate':
-        previous=[path for _,path in family_files(root/'outputs',NAMES[model['type']]) if path.resolve()!=output.resolve()]
-    before=hashlib.sha256(output.read_bytes()).hexdigest() if output.exists() else None
+        previous=[path for _,path in family_files(root/'outputs',info['stem']) if path.resolve()!=output.resolve()]
+        # 用户手动改错类型后缀时，目标文件本身也要归档。
+        if target_path and target_path.is_file() and target_path.resolve()!=output.resolve():
+            previous.append(target_path)
+    seen=set(); deduped=[]
+    for path in previous:
+        key=path.resolve()
+        if key not in seen: seen.add(key); deduped.append(path)
+    previous=deduped
+    source=target_path if mode=='overwrite' else output
+    before=hashlib.sha256(source.read_bytes()).hexdigest() if source and source.exists() else None
     if mode=='overwrite' and (not expected_sha or expected_sha!=before):raise BuildError('覆盖必须提供匹配的 --expected-sha')
+    if mode=='overwrite' and output.resolve()!=source.resolve() and output.exists():
+        raise BuildError('纠正类型后缀的目标文件已存在：'+output.name)
     model={**model,'artifactVersion':artifact_version(output.name)}
     document=render(model,root)
     # 修改不隐式验收；显式 --validate 才执行。首次构建保留默认守卫。
@@ -239,14 +340,18 @@ def build(model, root, mode='create', target=None, expected_sha=None, *, purpose
         with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',dir=output.parent,suffix='.tmp',delete=False) as f:
             temporary=Path(f.name); f.write(document); f.flush(); os.fsync(f.fileno())
         if mode=='overwrite':
-            if hashlib.sha256(output.read_bytes()).hexdigest()!=before:raise BuildError('目标并发变化')
+            if hashlib.sha256(source.read_bytes()).hexdigest()!=before:raise BuildError('目标并发变化')
             os.replace(temporary,output)
+            # 手动改错类型后缀的文件：纠正后把旧文件移入固定备份目录，保留历史。
+            if output.resolve()!=source.resolve():
+                try:archive_versions(root/'outputs',BACKUP_DIRS[model['type']],[source])
+                except OSError as exc:warnings.warn('类型后缀已纠正，但旧文件归档失败：'+str(exc),UserWarning)
         else:
             # 硬链接独占创建，避免覆盖同时出现的版本文件。
             os.link(temporary,output)
         if mode=='iterate' and previous:
             try:
-                archive_versions(root/'outputs',NAMES[model['type']],previous)
+                archive_versions(root/'outputs',BACKUP_DIRS[model['type']],previous)
             except OSError as exc:
                 # 新版本已经落盘，不回滚；归档失败时保留旧文件并明确提示。
                 warnings.warn('新版本已写入，但旧版本归档失败：'+str(exc),UserWarning)
@@ -255,7 +360,7 @@ def build(model, root, mode='create', target=None, expected_sha=None, *, purpose
         if temporary:temporary.unlink(missing_ok=True)
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--input',type=Path,required=True);p.add_argument('--prototype-dir',type=Path,required=True);p.add_argument('--mode',choices=['create','iterate','overwrite'],default='create');p.add_argument('--target');p.add_argument('--expected-sha');p.add_argument('--purpose',choices=['initial','modify']);p.add_argument('--validate',action='store_true',help='仅用户明确要求验收时用于修改任务');a=p.parse_args()
-    try:print(build(json.loads(a.input.read_text()),a.prototype_dir,a.mode,a.target,a.expected_sha,purpose=a.purpose,validate=a.validate))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--input',type=Path,required=True);p.add_argument('--prototype-dir',type=Path,required=True);p.add_argument('--mode',choices=['create','iterate','overwrite'],default='create');p.add_argument('--name',help='原型名称，创建 pages/demo/nonframe 时必填（如“定时器”）');p.add_argument('--target',help='迭代或覆盖时的现有文件名（支持用户手动改名后的名称）');p.add_argument('--expected-sha');p.add_argument('--purpose',choices=['initial','modify']);p.add_argument('--validate',action='store_true',help='仅用户明确要求验收时用于修改任务');a=p.parse_args()
+    try:print(build(json.loads(a.input.read_text()),a.prototype_dir,a.mode,a.target,a.expected_sha,name=a.name,purpose=a.purpose,validate=a.validate))
     except (BuildError,ValueError,KeyError,OSError) as e:p.exit(1,str(e)+'\n')
 if __name__=='__main__':main()

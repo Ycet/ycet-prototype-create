@@ -5,7 +5,7 @@
 
 Turn product ideas into standalone HTML prototypes, then preview and edit them in a local workbench.
 
-[![Version](https://img.shields.io/badge/version-v5.1.3-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
+[![Version](https://img.shields.io/badge/version-v5.2.0-2563eb)](skill-outputs/ycet-prototype-create/VERSION)
 [![Agent Skill](https://img.shields.io/badge/type-Agent%20Skill-0f766e)](skill-outputs/ycet-prototype-create/SKILL.md)
 [![License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
@@ -102,9 +102,9 @@ Feature three first asks the user to choose a prototype type:
 
 | Option | Type | Initial filename |
 | --- | --- | --- |
-| A | Static prototype pages | prototype/outputs/prototype-pages_v1.html |
-| B | Interactive prototype demo | prototype/outputs/prototype-demo_v1.html |
-| C | Frameless interactive prototype demo | prototype/outputs/prototype-nonframe_v1.html |
+| A | Static prototype pages | prototype/outputs/`<prototype-name>_pages_v1.html` |
+| B | Interactive prototype demo | prototype/outputs/`<prototype-name>_demo_v1.html` |
+| C | Frameless interactive prototype demo | prototype/outputs/`<prototype-name>_nonframe_v1.html` |
 
 Feature four preserves source image proportions and appearance; existing HTML enters UI direction confirmation only for a full redesign, then follows the same A/B/C rules. The feature-five workbench edits the current file directly; it does not ask for a prototype type and no longer includes a “Sync pages” action.
 
@@ -122,9 +122,9 @@ All generated prototype files are stored in prototype/outputs/. Each HTML file c
 The Skill asks before editing when a request contains a breaking change, adds or removes pages, or changes the UI style, elements, or interactions across every page. The user chooses either:
 
 1. edit the current prototype file; or
-2. create a versioned iteration such as prototype-demo_v2.html or prototype-pages_v3.html.
+2. create a versioned iteration such as timer_demo_v2.html or timer_pages_v3.html.
 
-Files are named `<type-stem>_vN.html`, and first generation is `_v1`. After a new iteration is written, older versions of the same family move unchanged to `prototype/outputs/backup/<type-stem>/`, leaving only the highest version at the `outputs/` root. Overwrites and workbench edits keep the existing file name and version; legacy names (stem without suffix or `-vN`) remain readable and are archived when iterated.
+Design directions stay `design-direction_vN.html`. Product prototypes are named `<prototype-name>_pages_vN.html`, `<prototype-name>_demo_vN.html` and `<prototype-name>_nonframe_vN.html`, with `_v1` on first generation. The prototype name comes from a name the user already stated in the prompt (for example “Sleep Companion”), otherwise a short name is derived from the requirement (for example “Timer”); iterations only bump `vN`. If the user manually renames the prefix, later edits and iterations follow the new name, but the type suffix is corrected to the actual type and the version number comes from the file. After each iteration, older versions of the same family move unchanged to `prototype/outputs/backup/<fixed-type-dir>/` (`prototype-pages`, `prototype-demo`, `prototype-nonframe`, `design-direction`; these backup directory names never change with the prototype name), leaving only the highest version at the `outputs/` root. Overwrites and workbench edits keep the existing file name and version; legacy names (stem without suffix or `-vN`) remain readable and are archived when iterated.
 
 Changes submitted through the prototype workbench always update the current file and do not create an iteration copy. The Skill does not automatically maintain EditLog.md or synchronize content between prototype types. Site-wide removal of explanatory copy or a global rewrite of visible text counts as a full-page edit and requires confirming the version strategy first.
 
@@ -137,8 +137,8 @@ skill-outputs/
 │   ├── VERSION
 │   ├── docs/
 │   └── scripts/
-├── ycet-prototype-create-v5.1.3.skill # Packaged release artifact
-└── ycet-prototype-create-v5.1.3-validation.md # Validation record for this release
+├── ycet-prototype-create-v5.2.0.skill # Packaged release artifact
+└── ycet-prototype-create-v5.2.0-validation.md # Validation record for this release
 ~~~
 
 During a user task, the project-level prototype/ directory stores requirements, assets, and every prototype output.
@@ -165,7 +165,7 @@ node scripts/test_workbench_v4.cjs <empty-test-directory>
 Generate a release audit report before publishing:
 
 ~~~bash
-python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v5.1.3.skill
+python scripts/release_audit.py --output <output-directory>/ycet-prototype-create-v5.2.0.skill
 ~~~
 
 ## Documentation
@@ -186,4 +186,4 @@ This project is licensed under the [MIT License](LICENSE).
 
 C supports mobile and desktop products using the actual browser viewport, with normal scrolling for long content. After saving requested prototype edits, finish the task without automatic static checks, browser acceptance or regression tests. Run tests only when explicitly requested. Workbench transaction completion remains required. Initial generation and Skill development retain their own validation requirements. Reviewing page copy for authenticity is part of production, not an extra acceptance step after edits.
 
-See the [validation boundaries](skill-outputs/ycet-prototype-create/docs/prototype-validation.md) and the [v5.1.3 validation record](skill-outputs/ycet-prototype-create-v5.1.3-validation.md), which covers the floating annotation composer, the canvas help icon and the floating-layer positioning fix. The [v4.1.0 plan](docs/spec/v4.1.0/优化执行方案.md) remains available as an archive.
+See the [validation boundaries](skill-outputs/ycet-prototype-create/docs/prototype-validation.md) and the [v5.2.0 validation record](skill-outputs/ycet-prototype-create-v5.2.0-validation.md), which covers the prototype file naming change (prototype-name prefix, type-suffix correction and fixed backup directories). The [v4.1.0 plan](docs/spec/v4.1.0/优化执行方案.md) remains available as an archive.

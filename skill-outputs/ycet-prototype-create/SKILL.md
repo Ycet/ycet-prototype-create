@@ -3,7 +3,7 @@ name: ycet-prototype-create
 description: Refine product requirements, confirm UI direction, create self-contained static, framed interactive or frameless mobile/desktop HTML prototypes, adapt existing HTML or screenshot prototypes, and edit them through a local visual workbench. Use for product prototyping, offline HTML demos, prototype modifications or workbench change requests.  
 ---
 
-# YCET Prototype Creator v5.1.3
+# YCET Prototype Creator v5.2.0
 
 ## 路由
 
@@ -49,7 +49,7 @@ flowchart TD
 ## 全局契约
 
 - 全部生成 HTML 位于 prototype/outputs/；Spec 在 prototype/docs/Spec.md，素材归档 prototype/assets/。
-- 文件命名固定为 `prototype-pages_vN.html`、`prototype-demo_vN.html`、`prototype-nonframe_vN.html`、`design-direction_vN.html`，首次生成即 `_v1`；版本升级后旧文件归档到 `prototype/outputs/backup/<类型基名>/`，`outputs/` 根目录只保留最高版本。旧命名（无后缀基名或 `-vN`）仍可读取，升级时一并归档。
+- 文件命名（v5.2.0 起）：设计方向固定 `design-direction_vN.html`；三类产品原型为 `<原型名称>_pages_vN.html`、`<原型名称>_demo_vN.html`、`<原型名称>_nonframe_vN.html`，首次生成即 `_v1`。原型名称优先取用户提示词中已说明的原型／项目／App 名称，未说明时按需求概括一个简短名称；用户手动改过前缀时以改后名称为准继续修改与迭代，但类型后缀必须按实际类型纠正，`vN` 数字以文件为准。每次迭代只递增版本号，前缀不变。版本升级后旧文件归档到 `prototype/outputs/backup/<固定类型目录>/`（prototype-pages、prototype-demo、prototype-nonframe、design-direction，目录名不随原型名称变化），`outputs/` 根目录只保留最高版本。旧命名（`prototype-pages_vN` 等）继续可读取，升级沿用旧族名并归档。
 - 生成前读 docs/shared-prototype-standards.md；修改前读 docs/shared-change-policy.md。
 - 生成或修改任何产品页面前读 docs/shared-ui-authenticity.md：所有可见文字必须是真实 App 的最终产品文案，不得出现交互说明、功能解释、原型注释、占位内容或面向设计／开发的提示；交互必须由真实 UI 承载，不得用文字描述。首次生成或用户明确要求时运行 scripts/copy_audit.py 审查产品页面文案。
 - 所有交付 HTML 使用直接 DOM、内联资源，无 iframe/srcdoc 和外部运行依赖，包含设计方向展板文件。

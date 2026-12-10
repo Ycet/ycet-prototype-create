@@ -6,11 +6,11 @@ const {spawn}=require('node:child_process');
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'ycet-property-'));
  const output=path.resolve(process.argv[2]||root);fs.mkdirSync(output,{recursive:true});
  const dir=path.join(root,'prototype/outputs');fs.mkdirSync(dir,{recursive:true});
- const source=path.join(dir,'prototype-demo_v1.html');
+ const source=path.join(dir,'定时器_demo_v1.html');
  const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>body{padding:36px;font-family:system-ui;background:#f6f8fc}h2{width:240px;height:40px;font-size:24px;border-radius:4px;background:white}p{color:#667085}</style><h2 id="sample">项目概览</h2><p>查看项目进展，管理团队工作。</p></html>';
  fs.writeFileSync(source,html);
  const backupDir=path.join(dir,'backup/prototype-demo');fs.mkdirSync(backupDir,{recursive:true});
- const backupFile=path.join(backupDir,'prototype-demo_v1.html');fs.writeFileSync(backupFile,'<!doctype html><html lang="zh-CN"><body><p>历史版本</p></body></html>');
+ const backupFile=path.join(backupDir,'定时器_demo_v1.html');fs.writeFileSync(backupFile,'<!doctype html><html lang="zh-CN"><body><p>历史版本</p></body></html>');
  const port=await new Promise(resolve=>{const server=net.createServer();server.listen(0,'127.0.0.1',()=>{const value=server.address().port;server.close(()=>resolve(value));});});
  const token='property-test',url='http://127.0.0.1:'+port;
  const server=spawn(process.env.PYTHON||'python3',[path.join(__dirname,'prototype_workbench.py'),'serve','--project-root',root,'--port',String(port),'--token',token],{env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'},stdio:'ignore'});
@@ -58,7 +58,7 @@ const {spawn}=require('node:child_process');
   assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-expanded'),'true');
   assert.equal(await page.locator('#collapse-sidebar').getAttribute('aria-pressed'),'true','固定展开时按钮显示按下态');
   // backup/ 下的版本存档也要登记到工作台，并单独成组、带“备份”徽标。
-  await page.waitForFunction(()=>[...document.querySelectorAll('.file-row')].some(row=>row.textContent.includes('prototype-demo_v1.html')));
+  await page.waitForFunction(()=>[...document.querySelectorAll('.file-row')].some(row=>row.textContent.includes('定时器_demo_v1.html')));
   const backupGroup=page.locator('.file-group').filter({hasText:'backup/prototype-demo'});
   assert(await backupGroup.count()===1,'backup group should be registered');
   assert.equal(await backupGroup.locator('.file-row').locator('.source-badge:not(.hidden)').textContent(),'备份');
@@ -71,7 +71,7 @@ const {spawn}=require('node:child_process');
   await page.waitForFunction(name=>{const tip=document.querySelector('#tooltip');return !tip.classList.contains('hidden')&&tip.textContent===name;},firstBackupName,{timeout:1000});
   checks.push({folderTooltipImmediate:'passed'});
   // 主源文件与备份文件同名，按分组定位 outputs 组内的现行原型。
-  await page.locator('.file-group').filter({hasText:'outputs'}).locator('.file-row').filter({hasText:'prototype-demo_v1.html'}).click();
+  await page.locator('.file-group').filter({hasText:'outputs'}).locator('.file-row').filter({hasText:'定时器_demo_v1.html'}).click();
   const preview=page.frameLocator('#preview-frame');await preview.locator('#sample').waitFor();
 
   // 画布右下角常驻半透明鼠标图标；悬停才展示画布操作说明，图标不随选择工具开关隐藏。
@@ -186,13 +186,13 @@ const {spawn}=require('node:child_process');
   checks.push({topbarSend:'passed',notification:'passed',dialogSuppressed:true});
 
   // 刷新页面：补入磁盘新增文件并清理磁盘已删除登记。
-  const extra=path.join(dir,'prototype-demo_v2.html');fs.writeFileSync(extra,'<!doctype html><html lang="zh-CN"><body><p>新增</p></body></html>');
-  const doomed=path.join(dir,'prototype-demo_v3.html');fs.writeFileSync(doomed,'<!doctype html><html lang="zh-CN"><body><p>待删</p></body></html>');
+  const extra=path.join(dir,'定时器_demo_v2.html');fs.writeFileSync(extra,'<!doctype html><html lang="zh-CN"><body><p>新增</p></body></html>');
+  const doomed=path.join(dir,'定时器_demo_v3.html');fs.writeFileSync(doomed,'<!doctype html><html lang="zh-CN"><body><p>待删</p></body></html>');
   await page.locator('#refresh-preview').click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('.file-row')].some(row=>row.textContent.includes('prototype-demo_v2.html')));
+  await page.waitForFunction(()=>[...document.querySelectorAll('.file-row')].some(row=>row.textContent.includes('定时器_demo_v2.html')));
   fs.unlinkSync(doomed);
   await page.locator('#refresh-preview').click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('.file-row')].every(row=>!row.textContent.includes('prototype-demo_v3.html')),null,{timeout:8000});
+  await page.waitForFunction(()=>[...document.querySelectorAll('.file-row')].every(row=>!row.textContent.includes('定时器_demo_v3.html')),null,{timeout:8000});
   await page.waitForFunction(()=>{const toast=document.querySelector('#toast');return toast&&!toast.classList.contains('hidden')&&toast.textContent.includes('刷新');});
   checks.push({refreshAddsNew:true,refreshPrunesDeleted:true});
 

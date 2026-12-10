@@ -11,6 +11,11 @@ from prototype_guard import audit
 from test_prototype_v4 import fixture
 
 
+def make(model, root, *args, **kw):
+    kw.setdefault('name', '定时器')
+    return build(model, root, *args, **kw)
+
+
 def sample(port='web'):
     model = fixture('nonframe')
     model['productPort'] = port
@@ -71,33 +76,33 @@ class NonframeTests(unittest.TestCase):
         (self.root/'outputs').mkdir()
         (self.root/'outputs/prototype-mobile-v9.html').write_text('历史')
         model = sample('ios'); model['type'] = 'mobile'
-        with self.assertWarns(UserWarning): output = build(model, self.root)
-        self.assertEqual(output.name, 'prototype-nonframe_v1.html')
-        self.assertEqual(build(sample(), self.root, 'iterate').name, 'prototype-nonframe_v2.html')
+        with self.assertWarns(UserWarning): output = make(model, self.root)
+        self.assertEqual(output.name, '定时器_nonframe_v1.html')
+        self.assertEqual(make(sample(), self.root, 'iterate').name, '定时器_nonframe_v2.html')
         self.assertEqual((self.root/'outputs/prototype-mobile-v9.html').read_text(), '历史')
 
     def test_initial_audit_and_modify_skip(self):
         # mock 仅捕获真正的 audit 调用，防止文档说免验收但内部仍调用。
         with patch('prototype_guard.audit', return_value=[]) as checker:
-            first = build(sample(), self.root)
+            first = make(sample(), self.root)
             self.assertEqual(checker.call_count, 1)
             digest = hashlib.sha256(first.read_bytes()).hexdigest()
-            build(sample(), self.root, 'overwrite', first.name, digest)
-            build(sample(), self.root, 'iterate')
+            make(sample(), self.root, 'overwrite', first.name, digest)
+            make(sample(), self.root, 'iterate')
             self.assertEqual(checker.call_count, 1)
-            build(sample(), self.root, 'iterate', validate=True)
+            make(sample(), self.root, 'iterate', validate=True)
             self.assertEqual(checker.call_count, 2)
         with tempfile.TemporaryDirectory() as directory, patch('prototype_guard.audit') as checker:
-            build(sample(), Path(directory), purpose='modify')
+            make(sample(), Path(directory), purpose='modify')
             checker.assert_not_called()
 
     def test_modify_keeps_write_protection(self):
-        output = build(sample(), self.root)
+        output = make(sample(), self.root)
         before = output.read_bytes()
-        with self.assertRaises(BuildError): build(sample(), self.root, 'overwrite', output.name, 'stale')
+        with self.assertRaises(BuildError): make(sample(), self.root, 'overwrite', output.name, 'stale')
         self.assertEqual(before, output.read_bytes())
         model = sample(); model['pages'][0]['html'] = '<img src="../outside.png">'
-        with self.assertRaises(BuildError): build(model, self.root, 'iterate')
+        with self.assertRaises(BuildError): make(model, self.root, 'iterate')
 
     def test_legacy_html_and_new_metadata_guard(self):
         source = render(sample(), self.root)
@@ -110,6 +115,6 @@ if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--fixtures':
         root = Path(sys.argv[2])
         for port in ('ios', 'web', 'desktop-app'):
-            print(build(sample(port), root/port/'prototype'))
+            print(make(sample(port), root/port/'prototype'))
     else:
         unittest.main()

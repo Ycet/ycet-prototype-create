@@ -22,7 +22,7 @@ class SyntaxTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
     def render_page(self, **page):
-        return build({'type':'nonframe','productPort':'web','pages':[dict(id='home', **page)]}, self.root).read_text()
+        return build({'type':'nonframe','productPort':'web','pages':[dict(id='home', **page)]}, self.root, name='示例').read_text()
     def test_function_and_attribute_selector_commas(self):
         source = self.render_page(html='<button>按钮</button>', css=':scope :is(button, a), :scope [title="a,b"] {color:red} @media (min-width:1px) {:scope :not(.off, .disabled) {color:blue}}')
         self.assertIn(':is(button, a)', source)
