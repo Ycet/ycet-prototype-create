@@ -65,7 +65,8 @@ CSS、JS、图片、srcset、SVG、图标、字体均内联；网络 URL 仅可�
 - 每个文件族独立编号；从旧文件新建迭代取该族最大号加一，不填历史缺口；迭代只改版本号 `vN`，前缀不变。
 - 用户手动改过前缀时，后续修改与迭代以改后的原型名称为准；若类型后缀被改错（如把 demo 文件改成 `_pages`），后续修改时按本次实际类型纠正后缀，并以文件中的 `vN` 为基准继续递增。用户只应手动修改前缀与版本号数字。
 - 只有新增迭代文件（iterate）会升级版本。新版本写入成功后，同族旧版本原样移动到 `prototype/outputs/backup/<固定类型目录>/`：`backup/prototype-pages/`、`backup/prototype-demo/`、`backup/prototype-nonframe/`、`backup/design-direction/`。这四个备份目录名不随原型名称变化；移动失败时保留旧文件和警告，不回滚已写入的新版本。
-- overwrite 与工作台原文件修改保持原文件名与版本，不产生备份移动；用户已手动改名时保持新名称，仅纠正类型后缀。
+- overwrite 与工作台原文件修改保持版本号，通常不移动备份。构建器在 overwrite 纠正文件名中的类型后缀时，将旧文件移入对应备份目录。
+- 实际产生备份后，按 [备份更新日志](shared-change-policy.md#备份更新日志) 完成对应目录的 `CHANGELOG.md`，包括构建器归档后的语义摘要与历史补录。
 - 旧命名兼容：`prototype-pages_vN.html`、`prototype-demo_vN.html`、`prototype-nonframe_vN.html` 以及无后缀基名、`-vN` 写法继续可读，迭代沿用旧族名，不强制批量重命名存量项目。
 - 命令要点：`--mode create` 必须 `--name <原型名称>`；`--mode iterate` 在存在多个同类型文件族时用 `--target <现有文件名>` 指定要迭代的文件；`--mode overwrite` 必须 `--target` 与 `--expected-sha`。构建器会拒绝把目标改写到 `outputs/` 根目录之外。
 - 工作台登记 `prototype/outputs/backup/` 中的版本备份并标注“备份”，备份不参与同族版本计算与迭代取号；外部只读来源与工作台上传草稿都不进入 outputs 根目录。
