@@ -3,7 +3,7 @@
 
   const CHANNEL = "ycet-editor";
   // 前端版本：与服务端 VERSION 握手，旧进程残留时提示重启工作台。
-  const WORKBENCH_VERSION = "5.2.0";
+  const WORKBENCH_VERSION = "5.2.1";
   const token = new URLSearchParams(location.search).get("token") || "";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];

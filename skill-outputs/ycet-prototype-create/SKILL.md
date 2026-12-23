@@ -3,7 +3,7 @@ name: ycet-prototype-create
 description: Refine product requirements, confirm UI direction, create self-contained static, framed interactive or frameless mobile/desktop HTML prototypes, adapt existing HTML or screenshot prototypes, and edit them through a local visual workbench. Use for product prototyping, offline HTML demos, prototype modifications, workbench change requests, prototype backups or backup changelog maintenance.
 ---
 
-# YCET Prototype Creator v5.2.0
+# YCET Prototype Creator v5.2.1
 
 ## 路由
 
